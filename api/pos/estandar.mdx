@@ -1,0 +1,331 @@
+---
+title: Standard Recipes
+description: Manage standard recipes (estandar) for products in the POS system
+---
+
+# Standard Recipes
+
+The Standard Recipes API allows you to manage product recipes that define which raw materials are needed to produce each product. Each standard recipe consists of a header (cabecera) and details (detalles) that specify the ingredients and quantities.
+
+## Endpoints
+
+### POST /api/pos/estandar
+
+Create a new standard recipe with header and details.
+
+<ParamField body="prd_codigo" type="string" required>
+  Product code this recipe is for
+</ParamField>
+
+<ParamField body="est_descripcion" type="string" required>
+  Recipe description
+</ParamField>
+
+<ParamField body="detalles" type="array" required>
+  Array of recipe detail objects containing raw materials
+</ParamField>
+
+<ParamField body="detalles[].mp_codigo" type="string" required>
+  Raw material code
+</ParamField>
+
+<ParamField body="detalles[].cantidad" type="number" required>
+  Quantity of raw material needed
+</ParamField>
+
+#### Response
+
+<ResponseField name="est_cod" type="string">
+  Generated standard recipe code
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X POST "http://localhost:3000/api/pos/estandar" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prd_codigo": "PRD001",
+    "est_descripcion": "Pizza Margherita Standard Recipe",
+    "detalles": [
+      {
+        "mp_codigo": "MP001",
+        "cantidad": 0.25
+      },
+      {
+        "mp_codigo": "MP002",
+        "cantidad": 0.15
+      }
+    ]
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "est_cod": "EST001",
+  "message": "Estandar creado exitosamente"
+}
+```
+</Accordion>
+
+### GET /api/pos/estandar
+
+Get all standard recipes with pagination.
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="data" type="array">
+  Array of standard recipe objects with headers and details
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/estandar?page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "data": [
+    {
+      "est_cod": "EST001",
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Pizza Margherita",
+      "est_descripcion": "Pizza Margherita Standard Recipe",
+      "est_estado": "PEN",
+      "detalles": [
+        {
+          "mp_codigo": "MP001",
+          "mp_descripcion": "Mozzarella Cheese",
+          "cantidad": 0.25,
+          "unidad_medida": "KG"
+        },
+        {
+          "mp_codigo": "MP002",
+          "mp_descripcion": "Tomato Sauce",
+          "cantidad": 0.15,
+          "unidad_medida": "LT"
+        }
+      ]
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/estandar/:est_cod
+
+Get a specific standard recipe by code.
+
+<ParamField path="est_cod" type="string" required>
+  Standard recipe code
+</ParamField>
+
+#### Response
+
+<ResponseField name="recipe" type="object">
+  Standard recipe object with header and details
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/estandar/EST001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "est_cod": "EST001",
+  "prd_codigo": "PRD001",
+  "prd_nombre": "Pizza Margherita",
+  "est_descripcion": "Pizza Margherita Standard Recipe",
+  "est_estado": "APR",
+  "detalles": [
+    {
+      "mp_codigo": "MP001",
+      "mp_descripcion": "Mozzarella Cheese",
+      "cantidad": 0.25,
+      "unidad_medida": "KG",
+      "costo_unitario": 8.50
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/estandar/product/:prd_codigo
+
+Get all standard recipes for a specific product.
+
+<ParamField path="prd_codigo" type="string" required>
+  Product code
+</ParamField>
+
+#### Response
+
+<ResponseField name="data" type="array">
+  Array of standard recipes for the product
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/estandar/product/PRD001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+[
+  {
+    "est_cod": "EST001",
+    "est_descripcion": "Pizza Margherita Standard Recipe",
+    "est_estado": "APR",
+    "prd_codigo": "PRD001"
+  }
+]
+```
+</Accordion>
+
+### PUT /api/pos/estandar/:est_cod/detalle
+
+Add or update recipe details for a standard recipe.
+
+<ParamField path="est_cod" type="string" required>
+  Standard recipe code
+</ParamField>
+
+<ParamField body="detalles" type="array" required>
+  Array of detail objects to upsert
+</ParamField>
+
+<ParamField body="detalles[].mp_codigo" type="string" required>
+  Raw material code
+</ParamField>
+
+<ParamField body="detalles[].cantidad" type="number" required>
+  Quantity of raw material needed
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X PUT "http://localhost:3000/api/pos/estandar/EST001/detalle" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "detalles": [
+      {
+        "mp_codigo": "MP003",
+        "cantidad": 0.05
+      }
+    ]
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Detalle agregado"
+}
+```
+</Accordion>
+
+### DELETE /api/pos/estandar/:est_cod/detalle
+
+Delete specific recipe details from a standard recipe.
+
+<ParamField path="est_cod" type="string" required>
+  Standard recipe code
+</ParamField>
+
+<ParamField body="materiasprimas" type="array" required>
+  Array of raw material codes to delete
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message with count of deleted records
+</ResponseField>
+
+```bash cURL
+curl -X DELETE "http://localhost:3000/api/pos/estandar/EST001/detalle" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "materiasprimas": ["MP003", "MP004"]
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Detalle eliminado 2 registros"
+}
+```
+</Accordion>
+
+### PUT /api/pos/estandar/:est_cod/aprobar
+
+Approve a standard recipe header.
+
+<ParamField path="est_cod" type="string" required>
+  Standard recipe code to approve
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X PUT "http://localhost:3000/api/pos/estandar/EST001/aprobar" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Estandar aprobado exitosamente"
+}
+```
+</Accordion>
+
+### PUT /api/pos/estandar/:est_cod/anular
+
+Cancel/annul a standard recipe header.
+
+<ParamField path="est_cod" type="string" required>
+  Standard recipe code to cancel
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X PUT "http://localhost:3000/api/pos/estandar/EST001/anular" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Estandar anulado exitosamente"
+}
+```
+</Accordion>

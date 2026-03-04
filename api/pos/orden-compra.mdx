@@ -1,0 +1,1119 @@
+---
+title: Orden de Compra (Purchase Orders)
+description: Manage purchase orders, order details, and approval workflows for supplier procurement
+---
+
+# Orden de Compra API
+
+The Orden de Compra (Purchase Order) API manages the complete lifecycle of purchase orders in the POS system, including creation, detail management, approval, and cancellation workflows. Purchase orders track materials ordered from suppliers and integrate with inventory management upon approval.
+
+## Endpoints Overview
+
+| Method | Endpoint | Authentication | Description |
+|--------|----------|----------------|-------------|
+| POST | `/api/pos/ordencompra` | Required | Create new purchase order |
+| GET | `/api/pos/ordencompra` | Required | Get all purchase orders with pagination |
+| GET | `/api/pos/ordencompra/search` | Required | Search orders by supplier |
+| GET | `/api/pos/ordencompra/:id` | Required | Get purchase order with details |
+| POST | `/api/pos/ordencompra/:id/detalle` | Required | Add/update order line item |
+| DELETE | `/api/pos/ordencompra/:id/detalle/:mp` | Required | Remove order line item |
+| POST | `/api/pos/ordencompra/:id/aprobar` | Required | Approve purchase order |
+| POST | `/api/pos/ordencompra/:id/anular` | Required | Cancel purchase order |
+
+---
+
+## Purchase Order States
+
+Purchase orders can be in one of three states:
+
+| State | Code | Description |
+|-------|------|-------------|
+| **Pending** | `PEN` | Order is being prepared, details can be modified |
+| **Approved** | `APR` | Order is approved and stock has been updated |
+| **Cancelled** | `ANU` | Order has been cancelled |
+
+<Warning>
+Once a purchase order is approved (`APR`), its details cannot be modified. The approval process triggers inventory updates and kardex entries.
+</Warning>
+
+---
+
+## POST /api/pos/ordencompra
+
+Create a new purchase order. This endpoint calls the stored procedure `sp_crear_orden_compra` which initializes the order in pending state.
+
+### Request
+
+<ParamField body="prv_codigo" type="string" required>
+  Supplier code. Must reference a valid and active supplier (e.g., PRV000123).
+</ParamField>
+
+### Response
+
+<ResponseField name="oc_codigo" type="string">
+  Auto-generated purchase order code
+</ResponseField>
+
+<ResponseField name="cabecera" type="object">
+  Complete purchase order header information
+  
+  <Expandable title="cabecera properties">
+    <ResponseField name="oc_codigo" type="string">
+      Purchase order code
+    </ResponseField>
+    
+    <ResponseField name="prv_codigo" type="string">
+      Supplier code
+    </ResponseField>
+    
+    <ResponseField name="oc_fecha" type="date">
+      Order creation date
+    </ResponseField>
+    
+    <ResponseField name="oc_subtotal" type="decimal">
+      Subtotal amount (before tax)
+    </ResponseField>
+    
+    <ResponseField name="oc_iva" type="decimal">
+      Tax amount (IVA)
+    </ResponseField>
+    
+    <ResponseField name="oc_total" type="decimal">
+      Total amount (subtotal + IVA)
+    </ResponseField>
+    
+    <ResponseField name="oc_fecha_aprobacion" type="date">
+      Approval date (null if pending)
+    </ResponseField>
+    
+    <ResponseField name="oc_fecha_eliminacion" type="date">
+      Cancellation date (null if not cancelled)
+    </ResponseField>
+    
+    <ResponseField name="oc_estado" type="string">
+      Order state: PEN, APR, or ANU
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/pos/ordencompra \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prv_codigo": "PRV000123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:3000/api/pos/ordencompra', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    prv_codigo: 'PRV000123'
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra"
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+payload = {
+    "prv_codigo": "PRV000123"
+}
+
+response = requests.post(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (201 Created)">
+```json
+{
+  "oc_codigo": "OC00000123",
+  "cabecera": {
+    "oc_codigo": "OC00000123",
+    "prv_codigo": "PRV000123",
+    "oc_fecha": "2024-03-04T00:00:00.000Z",
+    "oc_subtotal": 0.00,
+    "oc_iva": 0.00,
+    "oc_total": 0.00,
+    "oc_fecha_aprobacion": null,
+    "oc_fecha_eliminacion": null,
+    "oc_estado": "PEN"
+  }
+}
+```
+
+<Note>
+New purchase orders are created with zero totals. Add line items using the detalle endpoints to populate the order.
+</Note>
+</Accordion>
+
+<Accordion title="Missing Supplier (400)">
+```json
+{
+  "message": "prv_codigo es requerido"
+}
+```
+</Accordion>
+
+<Accordion title="Invalid Supplier (500)">
+```json
+{
+  "message": "insert or update on table \"ordencompra\" violates foreign key constraint"
+}
+```
+
+<Warning>
+This error occurs when the provided supplier code doesn't exist or the supplier is inactive.
+</Warning>
+</Accordion>
+
+---
+
+## GET /api/pos/ordencompra
+
+Retrieve a paginated list of purchase orders. Supports filtering by state and searching by supplier name or RUC.
+
+### Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number for pagination
+</ParamField>
+
+<ParamField query="estado" type="string">
+  Filter by order state: `PEN` (Pending), `APR` (Approved), or `ANU` (Cancelled)
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term to filter by supplier name or RUC (case-insensitive)
+</ParamField>
+
+### Response
+
+<ResponseField name="page" type="integer">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="integer">
+  Records per page (from PAGINATION_LIMIT env variable, default 20)
+</ResponseField>
+
+<ResponseField name="count" type="integer">
+  Total count of orders matching the filters
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of purchase order objects
+  
+  <Expandable title="order object">
+    <ResponseField name="oc_codigo" type="string">
+      Purchase order code
+    </ResponseField>
+    
+    <ResponseField name="prv_codigo" type="string">
+      Supplier code
+    </ResponseField>
+    
+    <ResponseField name="oc_fecha" type="date">
+      Order date
+    </ResponseField>
+    
+    <ResponseField name="oc_subtotal" type="decimal">
+      Subtotal amount
+    </ResponseField>
+    
+    <ResponseField name="oc_iva" type="decimal">
+      Tax amount
+    </ResponseField>
+    
+    <ResponseField name="oc_total" type="decimal">
+      Total amount
+    </ResponseField>
+    
+    <ResponseField name="oc_estado" type="string">
+      Order state (PEN/APR/ANU)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+# Get pending orders, page 1
+curl -X GET "http://localhost:3000/api/pos/ordencompra?page=1&estado=PEN" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+# Search by supplier
+curl -X GET "http://localhost:3000/api/pos/ordencompra?q=garcia&page=1" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+// Get pending orders
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra?page=1&estado=PEN',
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra"
+params = {
+    "page": 1,
+    "estado": "PEN"
+}
+headers = {
+    "Authorization": f"Bearer {token}"
+}
+
+response = requests.get(url, params=params, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 15,
+  "data": [
+    {
+      "oc_codigo": "OC00000123",
+      "prv_codigo": "PRV000123",
+      "oc_fecha": "2024-03-04T00:00:00.000Z",
+      "oc_subtotal": 1500.00,
+      "oc_iva": 180.00,
+      "oc_total": 1680.00,
+      "oc_estado": "PEN"
+    },
+    {
+      "oc_codigo": "OC00000122",
+      "prv_codigo": "PRV000456",
+      "oc_fecha": "2024-03-03T00:00:00.000Z",
+      "oc_subtotal": 2300.00,
+      "oc_iva": 276.00,
+      "oc_total": 2576.00,
+      "oc_estado": "PEN"
+    }
+  ]
+}
+```
+</Accordion>
+
+<Accordion title="No Results (404)">
+```json
+{
+  "message": "No se encontraron órdenes de compra"
+}
+```
+</Accordion>
+
+---
+
+## GET /api/pos/ordencompra/search
+
+Search purchase orders by supplier code with pagination. Alternative to the main GET endpoint when you know the exact supplier code.
+
+### Query Parameters
+
+<ParamField query="prv" type="string" required>
+  Supplier code to filter by (e.g., PRV000123)
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Page number for pagination
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/ordencompra/search?prv=PRV000123&page=1" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra/search?prv=PRV000123&page=1',
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra/search"
+params = {
+    "prv": "PRV000123",
+    "page": 1
+}
+headers = {
+    "Authorization": f"Bearer {token}"
+}
+
+response = requests.get(url, params=params, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 45,
+  "data": [
+    {
+      "oc_codigo": "OC00000123",
+      "prv_codigo": "PRV000123",
+      "oc_fecha": "2024-03-04T00:00:00.000Z",
+      "oc_subtotal": 1500.00,
+      "oc_iva": 180.00,
+      "oc_total": 1680.00,
+      "oc_estado": "PEN"
+    }
+  ]
+}
+```
+</Accordion>
+
+<Accordion title="Missing Parameter (400)">
+```json
+{
+  "message": "El parámetro prv es requerido"
+}
+```
+</Accordion>
+
+---
+
+## GET /api/pos/ordencompra/:id
+
+Retrieve a complete purchase order including header information and all line item details.
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  Purchase order code (e.g., OC00000123)
+</ParamField>
+
+### Response
+
+<ResponseField name="cabecera" type="object">
+  Purchase order header information (see POST response for structure)
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Array of order line items
+  
+  <Expandable title="detalle object">
+    <ResponseField name="oc_codigo" type="string">
+      Purchase order code
+    </ResponseField>
+    
+    <ResponseField name="mp_codigo" type="string">
+      Raw material code
+    </ResponseField>
+    
+    <ResponseField name="mp_descripcion" type="string">
+      Raw material description (joined from materia_prima table)
+    </ResponseField>
+    
+    <ResponseField name="pxoc_cantidad" type="decimal">
+      Quantity ordered
+    </ResponseField>
+    
+    <ResponseField name="pxoc_subtotal" type="decimal">
+      Line item subtotal (auto-calculated)
+    </ResponseField>
+    
+    <ResponseField name="pxoc_estado" type="string">
+      Detail state (matches order state)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET http://localhost:3000/api/pos/ordencompra/OC00000123 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra/OC00000123',
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra/OC00000123"
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "cabecera": {
+    "oc_codigo": "OC00000123",
+    "prv_codigo": "PRV000123",
+    "oc_fecha": "2024-03-04T00:00:00.000Z",
+    "oc_subtotal": 1500.00,
+    "oc_iva": 180.00,
+    "oc_total": 1680.00,
+    "oc_fecha_aprobacion": null,
+    "oc_fecha_eliminacion": null,
+    "oc_estado": "PEN"
+  },
+  "detalles": [
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00001",
+      "mp_descripcion": "Harina de Trigo Premium 50kg",
+      "pxoc_cantidad": 10.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "PEN"
+    },
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00002",
+      "mp_descripcion": "Azúcar Blanca 50kg",
+      "pxoc_cantidad": 15.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "PEN"
+    }
+  ]
+}
+```
+</Accordion>
+
+<Accordion title="Not Found (404)">
+```json
+{
+  "message": "No se encontró la orden de compra"
+}
+```
+</Accordion>
+
+---
+
+## POST /api/pos/ordencompra/:id/detalle
+
+Add or update a line item in a purchase order. Uses UPSERT logic: if the material already exists in the order, the quantity is updated; otherwise, a new line is added.
+
+<Warning>
+This operation can only be performed on orders in `PEN` (pending) state. Database triggers will prevent modifications to approved or cancelled orders.
+</Warning>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  Purchase order code (e.g., OC00000123)
+</ParamField>
+
+### Request
+
+<ParamField body="mp_codigo" type="string" required>
+  Raw material code. Must reference a valid material in the materia_prima table.
+</ParamField>
+
+<ParamField body="pxoc_cantidad" type="number" required>
+  Quantity to order. Must be a positive number.
+</ParamField>
+
+### Response
+
+<ResponseField name="cabecera" type="object">
+  Updated purchase order header (totals recalculated)
+</ResponseField>
+
+<ResponseField name="detalle_actualizado" type="object">
+  The added/updated line item
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Complete list of all order line items
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/pos/ordencompra/OC00000123/detalle \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mp_codigo": "MP00001",
+    "pxoc_cantidad": 10
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra/OC00000123/detalle',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      mp_codigo: 'MP00001',
+      pxoc_cantidad: 10
+    })
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra/OC00000123/detalle"
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+payload = {
+    "mp_codigo": "MP00001",
+    "pxoc_cantidad": 10
+}
+
+response = requests.post(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "cabecera": {
+    "oc_codigo": "OC00000123",
+    "prv_codigo": "PRV000123",
+    "oc_fecha": "2024-03-04T00:00:00.000Z",
+    "oc_subtotal": 750.00,
+    "oc_iva": 90.00,
+    "oc_total": 840.00,
+    "oc_fecha_aprobacion": null,
+    "oc_fecha_eliminacion": null,
+    "oc_estado": "PEN"
+  },
+  "detalle_actualizado": {
+    "oc_codigo": "OC00000123",
+    "mp_codigo": "MP00001",
+    "pxoc_cantidad": 10.00,
+    "pxoc_subtotal": 750.00,
+    "pxoc_estado": "PEN"
+  },
+  "detalles": [
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00001",
+      "mp_descripcion": "Harina de Trigo Premium 50kg",
+      "pxoc_cantidad": 10.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "PEN"
+    }
+  ]
+}
+```
+
+<Info>
+Totals are automatically recalculated by database triggers when line items are added or updated.
+</Info>
+</Accordion>
+
+<Accordion title="Missing Parameters (400)">
+```json
+{
+  "message": "mp_codigo y pxoc_cantidad son requeridos"
+}
+```
+</Accordion>
+
+<Accordion title="Order Not Pending (500)">
+```json
+{
+  "message": "No se puede modificar el detalle de una orden que no está en estado PENDIENTE"
+}
+```
+
+<Warning>
+This error is raised by database triggers when attempting to modify an order that is not in pending state.
+</Warning>
+</Accordion>
+
+---
+
+## DELETE /api/pos/ordencompra/:id/detalle/:mp
+
+Remove a line item from a purchase order. Can only be performed on pending orders.
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  Purchase order code (e.g., OC00000123)
+</ParamField>
+
+<ParamField path="mp" type="string" required>
+  Raw material code to remove (e.g., MP00001)
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="cabecera" type="object">
+  Updated purchase order header
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Remaining line items after deletion
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE http://localhost:3000/api/pos/ordencompra/OC00000123/detalle/MP00001 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra/OC00000123/detalle/MP00001',
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra/OC00000123/detalle/MP00001"
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.delete(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "message": "Detalle eliminado",
+  "cabecera": {
+    "oc_codigo": "OC00000123",
+    "prv_codigo": "PRV000123",
+    "oc_fecha": "2024-03-04T00:00:00.000Z",
+    "oc_subtotal": 750.00,
+    "oc_iva": 90.00,
+    "oc_total": 840.00,
+    "oc_fecha_aprobacion": null,
+    "oc_fecha_eliminacion": null,
+    "oc_estado": "PEN"
+  },
+  "detalles": [
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00002",
+      "mp_descripcion": "Azúcar Blanca 50kg",
+      "pxoc_cantidad": 15.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "PEN"
+    }
+  ]
+}
+```
+</Accordion>
+
+<Accordion title="Not Found (404)">
+```json
+{
+  "message": "Detalle no encontrado"
+}
+```
+</Accordion>
+
+---
+
+## POST /api/pos/ordencompra/:id/aprobar
+
+Approve a purchase order, changing its state from `PEN` to `APR`. This action:
+
+1. Updates the order state to `APR`
+2. Sets the approval date (`oc_fecha_aprobacion`)
+3. Triggers inventory synchronization
+4. Creates kardex entries for materials
+5. Updates stock levels
+
+<Warning>
+**This action is irreversible.** Once approved, the order cannot be modified or deleted. Only cancellation is possible.
+</Warning>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  Purchase order code to approve
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message: "Orden aprobada"
+</ResponseField>
+
+<ResponseField name="cabecera" type="object">
+  Updated purchase order header with approval date
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Order line items with updated state
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/pos/ordencompra/OC00000123/aprobar \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra/OC00000123/aprobar',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra/OC00000123/aprobar"
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.post(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "message": "Orden aprobada",
+  "cabecera": {
+    "oc_codigo": "OC00000123",
+    "prv_codigo": "PRV000123",
+    "oc_fecha": "2024-03-04T00:00:00.000Z",
+    "oc_subtotal": 1500.00,
+    "oc_iva": 180.00,
+    "oc_total": 1680.00,
+    "oc_fecha_aprobacion": "2024-03-04T15:30:00.000Z",
+    "oc_fecha_eliminacion": null,
+    "oc_estado": "APR"
+  },
+  "detalles": [
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00001",
+      "mp_descripcion": "Harina de Trigo Premium 50kg",
+      "pxoc_cantidad": 10.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "APR"
+    },
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00002",
+      "mp_descripcion": "Azúcar Blanca 50kg",
+      "pxoc_cantidad": 15.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "APR"
+    }
+  ]
+}
+```
+
+<Info>
+The approval timestamp is automatically set by the database when the order is approved.
+</Info>
+</Accordion>
+
+<Accordion title="Not Found (404)">
+```json
+{
+  "message": "Orden de compra no encontrada"
+}
+```
+</Accordion>
+
+---
+
+## POST /api/pos/ordencompra/:id/anular
+
+Cancel a purchase order, changing its state to `ANU`. Sets the cancellation date (`oc_fecha_eliminacion`).
+
+<Note>
+Cancelled orders remain in the database for audit purposes but cannot be reactivated or modified.
+</Note>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  Purchase order code to cancel
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message: "Orden anulada"
+</ResponseField>
+
+<ResponseField name="cabecera" type="object">
+  Updated purchase order header with cancellation date
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Order line items with updated state
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/pos/ordencompra/OC00000123/anular \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/ordencompra/OC00000123/anular',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/ordencompra/OC00000123/anular"
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.post(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "message": "Orden anulada",
+  "cabecera": {
+    "oc_codigo": "OC00000123",
+    "prv_codigo": "PRV000123",
+    "oc_fecha": "2024-03-04T00:00:00.000Z",
+    "oc_subtotal": 1500.00,
+    "oc_iva": 180.00,
+    "oc_total": 1680.00,
+    "oc_fecha_aprobacion": null,
+    "oc_fecha_eliminacion": "2024-03-04T16:45:00.000Z",
+    "oc_estado": "ANU"
+  },
+  "detalles": [
+    {
+      "oc_codigo": "OC00000123",
+      "mp_codigo": "MP00001",
+      "mp_descripcion": "Harina de Trigo Premium 50kg",
+      "pxoc_cantidad": 10.00,
+      "pxoc_subtotal": 750.00,
+      "pxoc_estado": "ANU"
+    }
+  ]
+}
+```
+</Accordion>
+
+<Accordion title="Not Found (404)">
+```json
+{
+  "message": "Orden de compra no encontrada"
+}
+```
+</Accordion>
+
+---
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Request successful |
+| 201 | Purchase order created successfully |
+| 400 | Bad request - missing required parameters |
+| 404 | Purchase order not found |
+| 500 | Internal server error or database constraint violation |
+
+---
+
+## Purchase Order Workflow
+
+The typical workflow for a purchase order is:
+
+<Steps>
+<Step title="Create Order">
+  Create a new purchase order with a supplier code. Order is created in `PEN` state with zero totals.
+</Step>
+
+<Step title="Add Line Items">
+  Add materials and quantities using the detalle endpoint. Totals are automatically calculated.
+</Step>
+
+<Step title="Review Totals">
+  Fetch the complete order to review the calculated subtotals, taxes, and total amount.
+</Step>
+
+<Step title="Approve Order">
+  Approve the order to trigger inventory updates. This changes state to `APR` and is irreversible.
+</Step>
+
+<Step title="Cancel (if needed)">
+  Cancel orders that are no longer needed. Can only cancel pending orders before approval.
+</Step>
+</Steps>
+
+---
+
+## Database Triggers and Business Logic
+
+<Info>
+**Automatic Calculations:**
+- Line item subtotals are calculated automatically based on material price × quantity
+- Order subtotal is the sum of all line item subtotals
+- IVA (tax) is calculated as 12% of the subtotal
+- Order total = subtotal + IVA
+
+All calculations are performed by database triggers when line items are added, updated, or removed.
+</Info>
+
+<Warning>
+**State Constraints:**
+- Details can only be modified when order is in `PEN` state
+- Approved orders (`APR`) cannot be modified or deleted
+- Cancelled orders (`ANU`) cannot be reactivated
+- Database triggers enforce these constraints and will raise exceptions if violated
+</Warning>
+
+## Implementation Notes
+
+The Orden de Compra API uses the stored procedure `sp_crear_orden_compra` for order creation, which ensures proper initialization and sequencing. The approval process integrates with the inventory management system through database triggers that:
+
+1. Synchronize the order state across header and detail records
+2. Create kardex entries for inventory tracking
+3. Update stock levels for each material
+4. Set timestamps for audit trailing

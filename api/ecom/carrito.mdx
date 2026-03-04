@@ -1,0 +1,770 @@
+---
+title: 'Shopping Cart'
+description: 'Shopping cart management endpoints for E-Commerce customers'
+---
+
+# Shopping Cart
+
+Manage customer shopping carts including adding products, updating quantities, and removing items.
+
+<Warning>
+  All cart endpoints require authentication. Include the JWT token in the Authorization header.
+</Warning>
+
+## Add Product to Cart
+
+<Card title="POST /api/ecom/carrito" icon="cart-plus">
+  Add a product to the customer's shopping cart
+</Card>
+
+Add a product to the authenticated customer's cart. If the product already exists in the cart, the quantity will be incremented.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+### Request Body
+
+<ParamField body="prd_codigo" type="string" required>
+  Product code to add to cart
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message: "Producto añadido al carrito"
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.example.com/api/ecom/carrito \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prd_codigo": "PRD001"
+  }'
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const productCode = 'PRD001';
+
+const response = await fetch('https://api.example.com/api/ecom/carrito', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    prd_codigo: productCode
+  })
+});
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+product_code = "PRD001"
+
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+url = "https://api.example.com/api/ecom/carrito"
+payload = {"prd_codigo": product_code}
+
+response = requests.post(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 201 Created
+{
+  "message": "Producto añadido al carrito"
+}
+```
+
+```json 404 Not Found
+{
+  "message": "Carrito no encontrado"
+}
+```
+
+```json 500 Internal Server Error
+{
+  "message": "Error al añadir el producto al carrito"
+}
+```
+
+<Note>
+  The cart is automatically created for each customer during registration. If a product already exists in the cart, the upsert operation will increment its quantity by 1.
+</Note>
+
+---
+
+## Get Cart Contents
+
+<Card title="GET /api/ecom/carrito" icon="cart-shopping">
+  Retrieve the customer's shopping cart with all items
+</Card>
+
+Get the authenticated customer's cart with all product details, quantities, and pagination.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="page" type="number" default="1">
+  Page number for paginated cart items (starts at 1)
+</ParamField>
+
+### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page (from PAGINATION_LIMIT env var)
+</ResponseField>
+
+<ResponseField name="totalPages" type="number">
+  Total number of pages
+</ResponseField>
+
+<ResponseField name="carrito" type="object">
+  Cart information
+  
+  <Expandable title="Cart properties">
+    <ResponseField name="crr_codigo" type="string">
+      Cart unique identifier
+    </ResponseField>
+    
+    <ResponseField name="cli_codigo" type="string">
+      Customer code
+    </ResponseField>
+    
+    <ResponseField name="crr_fecha" type="string">
+      Cart creation date
+    </ResponseField>
+    
+    <ResponseField name="crr_total" type="number">
+      Total cart amount
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Array of cart items with product details
+  
+  <Expandable title="Cart item properties">
+    <ResponseField name="prd_codigo" type="string">
+      Product code
+    </ResponseField>
+    
+    <ResponseField name="prd_nombre" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="prd_precio" type="number">
+      Product unit price
+    </ResponseField>
+    
+    <ResponseField name="dcar_cantidad" type="number">
+      Quantity in cart
+    </ResponseField>
+    
+    <ResponseField name="dcar_subtotal" type="number">
+      Subtotal for this item (price × quantity)
+    </ResponseField>
+    
+    <ResponseField name="prd_imagen" type="string">
+      Product image URL
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.example.com/api/ecom/carrito?page=1" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const page = 1;
+
+const response = await fetch(
+  `https://api.example.com/api/ecom/carrito?page=${page}`,
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const cartData = await response.json();
+console.log('Cart Total:', cartData.carrito.crr_total);
+console.log('Items:', cartData.detalles);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+headers = {"Authorization": f"Bearer {token}"}
+url = "https://api.example.com/api/ecom/carrito"
+params = {"page": 1}
+
+response = requests.get(url, headers=headers, params=params)
+cart_data = response.json()
+
+print(f"Cart Total: ${cart_data['carrito']['crr_total']}")
+print(f"Items: {len(cart_data['detalles'])}")
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 200 OK
+{
+  "page": 1,
+  "limit": 20,
+  "totalPages": 1,
+  "carrito": {
+    "crr_codigo": "CRR001",
+    "cli_codigo": "CLI001",
+    "crr_fecha": "2024-03-04T10:30:00.000Z",
+    "crr_total": 2799.98
+  },
+  "detalles": [
+    {
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Laptop Gaming MSI",
+      "prd_precio": 1299.99,
+      "dcar_cantidad": 1,
+      "dcar_subtotal": 1299.99,
+      "prd_imagen": "/images/products/laptop-msi.jpg"
+    },
+    {
+      "prd_codigo": "PRD002",
+      "prd_nombre": "Laptop Dell XPS 15",
+      "prd_precio": 1499.99,
+      "dcar_cantidad": 1,
+      "dcar_subtotal": 1499.99,
+      "prd_imagen": "/images/products/laptop-dell.jpg"
+    }
+  ]
+}
+```
+
+```json 404 Not Found
+{
+  "message": "Carrito no encontrado"
+}
+```
+
+---
+
+## Search Cart Items
+
+<Card title="GET /api/ecom/carrito/name" icon="magnifying-glass">
+  Search products in cart by name
+</Card>
+
+Filter cart items by product name with pagination.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="name" type="string" required>
+  Product name search term
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number for pagination
+</ParamField>
+
+### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Items per page
+</ResponseField>
+
+<ResponseField name="totalPages" type="number">
+  Total pages available
+</ResponseField>
+
+<ResponseField name="filtros" type="object">
+  Applied filters
+  
+  <Expandable title="Filter properties">
+    <ResponseField name="name" type="string">
+      Search term used
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="detalles" type="array">
+  Filtered cart items
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.example.com/api/ecom/carrito/name?name=laptop&page=1" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const searchTerm = 'laptop';
+
+const response = await fetch(
+  `https://api.example.com/api/ecom/carrito/name?name=${encodeURIComponent(searchTerm)}&page=1`,
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const results = await response.json();
+console.log('Filtered items:', results.detalles);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+search_term = "laptop"
+
+headers = {"Authorization": f"Bearer {token}"}
+url = "https://api.example.com/api/ecom/carrito/name"
+params = {"name": search_term, "page": 1}
+
+response = requests.get(url, headers=headers, params=params)
+results = response.json()
+print(f"Found {len(results['detalles'])} items")
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 200 OK
+{
+  "page": 1,
+  "limit": 20,
+  "totalPages": 1,
+  "filtros": {
+    "name": "laptop"
+  },
+  "detalles": [
+    {
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Laptop Gaming MSI",
+      "prd_precio": 1299.99,
+      "dcar_cantidad": 1,
+      "dcar_subtotal": 1299.99,
+      "prd_imagen": "/images/products/laptop-msi.jpg"
+    }
+  ]
+}
+```
+
+```json 400 Bad Request
+{
+  "message": "Parámetro name requerido"
+}
+```
+
+---
+
+## Update Item Quantity
+
+<Card title="PUT /api/ecom/carrito/detalle" icon="pen-to-square">
+  Update the quantity of a product in the cart
+</Card>
+
+Change the quantity of a specific product in the customer's cart.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+</ParamField>
+
+### Request Body
+
+<ParamField body="prd_codigo" type="string" required>
+  Product code to update
+</ParamField>
+
+<ParamField body="cantidad" type="number" required>
+  New quantity (must be greater than 0)
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message: "Cantidad actualizada correctamente"
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X PUT https://api.example.com/api/ecom/carrito/detalle \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prd_codigo": "PRD001",
+    "cantidad": 3
+  }'
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const productCode = 'PRD001';
+const newQuantity = 3;
+
+const response = await fetch('https://api.example.com/api/ecom/carrito/detalle', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    prd_codigo: productCode,
+    cantidad: newQuantity
+  })
+});
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+product_code = "PRD001"
+new_quantity = 3
+
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+url = "https://api.example.com/api/ecom/carrito/detalle"
+payload = {
+    "prd_codigo": product_code,
+    "cantidad": new_quantity
+}
+
+response = requests.put(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 200 OK
+{
+  "message": "Cantidad actualizada correctamente"
+}
+```
+
+```json 400 Bad Request
+{
+  "message": "prd_codigo y cantidad son requeridos"
+}
+```
+
+```json 404 Not Found
+{
+  "message": "Carrito no encontrado"
+}
+```
+
+<Warning>
+  To remove an item from the cart entirely, use the DELETE endpoint instead of setting quantity to 0.
+</Warning>
+
+---
+
+## Remove Item from Cart
+
+<Card title="DELETE /api/ecom/carrito/detalle/:prd_codigo" icon="trash">
+  Remove a product from the shopping cart
+</Card>
+
+Completely remove a product from the customer's cart.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+</ParamField>
+
+### Path Parameters
+
+<ParamField path="prd_codigo" type="string" required>
+  Product code to remove from cart
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message: "Producto eliminado del carrito"
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE https://api.example.com/api/ecom/carrito/detalle/PRD001 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const productCode = 'PRD001';
+
+const response = await fetch(
+  `https://api.example.com/api/ecom/carrito/detalle/${productCode}`,
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+product_code = "PRD001"
+
+headers = {"Authorization": f"Bearer {token}"}
+url = f"https://api.example.com/api/ecom/carrito/detalle/{product_code}"
+
+response = requests.delete(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 200 OK
+{
+  "message": "Producto eliminado del carrito"
+}
+```
+
+```json 400 Bad Request
+{
+  "message": "prd_codigo es requerido"
+}
+```
+
+```json 404 Not Found
+{
+  "message": "Carrito no encontrado"
+}
+```
+
+---
+
+## Shopping Cart Workflow
+
+Typical cart operations flow:
+
+1. **Browse Products**: Use `/api/ecom/producto` to view available products
+2. **Add to Cart**: POST to `/api/ecom/carrito` with product code
+3. **View Cart**: GET `/api/ecom/carrito` to see all items and total
+4. **Update Quantities**: PUT to `/api/ecom/carrito/detalle` to change item quantities
+5. **Remove Items**: DELETE `/api/ecom/carrito/detalle/:prd_codigo` to remove unwanted items
+6. **Proceed to Checkout**: Use `/api/ecom/pagos/checkout` to complete purchase
+
+### Example: Complete Cart Management
+
+<CodeGroup>
+
+```javascript JavaScript - Full Cart Flow
+const token = 'your_jwt_token_here';
+const baseURL = 'https://api.example.com';
+
+// 1. Add product to cart
+async function addToCart(productCode) {
+  const response = await fetch(`${baseURL}/api/ecom/carrito`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ prd_codigo: productCode })
+  });
+  return response.json();
+}
+
+// 2. Get cart contents
+async function getCart() {
+  const response = await fetch(`${baseURL}/api/ecom/carrito?page=1`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  return response.json();
+}
+
+// 3. Update item quantity
+async function updateQuantity(productCode, quantity) {
+  const response = await fetch(`${baseURL}/api/ecom/carrito/detalle`, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ prd_codigo: productCode, cantidad: quantity })
+  });
+  return response.json();
+}
+
+// 4. Remove item
+async function removeFromCart(productCode) {
+  const response = await fetch(
+    `${baseURL}/api/ecom/carrito/detalle/${productCode}`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    }
+  );
+  return response.json();
+}
+
+// Usage
+await addToCart('PRD001');
+await addToCart('PRD002');
+const cart = await getCart();
+console.log('Cart total:', cart.carrito.crr_total);
+
+await updateQuantity('PRD001', 3);
+await removeFromCart('PRD002');
+```
+
+```python Python - Full Cart Flow
+import requests
+
+token = "your_jwt_token_here"
+base_url = "https://api.example.com"
+headers = {"Authorization": f"Bearer {token}"}
+
+# 1. Add product to cart
+def add_to_cart(product_code):
+    url = f"{base_url}/api/ecom/carrito"
+    payload = {"prd_codigo": product_code}
+    return requests.post(url, json=payload, headers=headers).json()
+
+# 2. Get cart contents
+def get_cart():
+    url = f"{base_url}/api/ecom/carrito?page=1"
+    return requests.get(url, headers=headers).json()
+
+# 3. Update item quantity
+def update_quantity(product_code, quantity):
+    url = f"{base_url}/api/ecom/carrito/detalle"
+    payload = {"prd_codigo": product_code, "cantidad": quantity}
+    return requests.put(url, json=payload, headers=headers).json()
+
+# 4. Remove item
+def remove_from_cart(product_code):
+    url = f"{base_url}/api/ecom/carrito/detalle/{product_code}"
+    return requests.delete(url, headers=headers).json()
+
+# Usage
+add_to_cart("PRD001")
+add_to_cart("PRD002")
+cart = get_cart()
+print(f"Cart total: ${cart['carrito']['crr_total']}")
+
+update_quantity("PRD001", 3)
+remove_from_cart("PRD002")
+```
+
+</CodeGroup>
+
+---
+
+## Error Handling
+
+### Common Error Codes
+
+- `400 Bad Request`: Missing required parameters
+- `401 Unauthorized`: Invalid or missing authentication token
+- `404 Not Found`: Cart or product not found
+- `500 Internal Server Error`: Server-side error
+
+### Authentication Errors
+
+All cart endpoints require authentication. If the token is missing or invalid:
+
+```json 401 Unauthorized
+{
+  "error": "Token inválido o expirado"
+}
+```
+
+<Note>
+  Each customer has exactly one active cart. The cart persists across sessions until items are purchased or manually removed.
+</Note>
+
+---
+
+## Source Code Reference
+
+Implementation details can be found in:
+- Routes: `/src/routes/ecom.carrito.routes.js:1-37`
+- Controller: `/src/controllers/ecom.carrito.controller.js:12-196`
+- Model: `/src/models/carrito.model.js`
+- Middleware: `/src/middlewares/auth.middleware.js`

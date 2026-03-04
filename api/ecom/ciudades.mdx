@@ -1,0 +1,493 @@
+---
+title: 'Cities'
+description: 'City and location lookup endpoints for E-Commerce'
+---
+
+# Cities
+
+Retrieve list of available cities for customer registration and shipping addresses.
+
+## Get All Cities
+
+<Card title="GET /api/ecom/ciudad" icon="location-dot">
+  Get complete list of available cities
+</Card>
+
+Retrieve all cities available in the system for use in customer registration, shipping addresses, and location-based features.
+
+<Info>
+  This endpoint does not require authentication and can be accessed publicly to populate city dropdowns and location selectors.
+</Info>
+
+### Response
+
+<ResponseField name="cities" type="array">
+  Array of city objects
+  
+  <Expandable title="City object properties">
+    <ResponseField name="ct_codigo" type="string">
+      City unique code/identifier
+    </ResponseField>
+    
+    <ResponseField name="ct_nombre" type="string">
+      City name
+    </ResponseField>
+    
+    <ResponseField name="ct_provincia" type="string">
+      Province or state name
+    </ResponseField>
+    
+    <ResponseField name="ct_pais" type="string">
+      Country name
+    </ResponseField>
+    
+    <ResponseField name="ct_activo" type="boolean">
+      Whether the city is active for selection
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://api.example.com/api/ecom/ciudad
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.example.com/api/ecom/ciudad');
+const cities = await response.json();
+
+console.log(`Found ${cities.length} cities`);
+
+// Populate dropdown
+const citySelect = document.getElementById('city-select');
+cities.forEach(city => {
+  const option = document.createElement('option');
+  option.value = city.ct_codigo;
+  option.textContent = `${city.ct_nombre} - ${city.ct_provincia}`;
+  citySelect.appendChild(option);
+});
+```
+
+```python Python
+import requests
+
+url = "https://api.example.com/api/ecom/ciudad"
+response = requests.get(url)
+cities = response.json()
+
+print(f"Found {len(cities)} cities")
+
+# Display cities
+for city in cities:
+    print(f"{city['ct_codigo']}: {city['ct_nombre']}, {city['ct_provincia']}")
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 200 OK
+[
+  {
+    "ct_codigo": "UIO",
+    "ct_nombre": "Quito",
+    "ct_provincia": "Pichincha",
+    "ct_pais": "Ecuador",
+    "ct_activo": true
+  },
+  {
+    "ct_codigo": "GYE",
+    "ct_nombre": "Guayaquil",
+    "ct_provincia": "Guayas",
+    "ct_pais": "Ecuador",
+    "ct_activo": true
+  },
+  {
+    "ct_codigo": "CUE",
+    "ct_nombre": "Cuenca",
+    "ct_provincia": "Azuay",
+    "ct_pais": "Ecuador",
+    "ct_activo": true
+  },
+  {
+    "ct_codigo": "AMB",
+    "ct_nombre": "Ambato",
+    "ct_provincia": "Tungurahua",
+    "ct_pais": "Ecuador",
+    "ct_activo": true
+  },
+  {
+    "ct_codigo": "MCH",
+    "ct_nombre": "Machala",
+    "ct_provincia": "El Oro",
+    "ct_pais": "Ecuador",
+    "ct_activo": true
+  }
+]
+```
+
+```json 200 OK - Empty List
+[]
+```
+
+---
+
+## Use Cases
+
+### Customer Registration
+
+When registering a new customer, the city code is required as part of the customer details:
+
+```javascript
+// 1. Fetch available cities
+const citiesResponse = await fetch('https://api.example.com/api/ecom/ciudad');
+const cities = await citiesResponse.json();
+
+// 2. User selects city from dropdown
+const selectedCityCode = 'UIO'; // User selection
+
+// 3. Include in registration
+const registerResponse = await fetch('https://api.example.com/api/ecom/auth/register', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    email: 'cliente@example.com',
+    password: 'securePassword123',
+    cli_ruc_ced: '1234567890',
+    cliente: {
+      cli_nombre: 'Juan Pérez',
+      cli_telefono: '0987654321',
+      cli_celular: '987654321',
+      cli_direccion: 'Av. Principal 123',
+      ct_codigo: selectedCityCode  // City code from cities list
+    }
+  })
+});
+```
+
+### Address Forms
+
+Populate city selectors in address forms:
+
+<CodeGroup>
+
+```javascript JavaScript - Dynamic Dropdown
+async function loadCities() {
+  try {
+    const response = await fetch('https://api.example.com/api/ecom/ciudad');
+    const cities = await response.json();
+    
+    const select = document.getElementById('city-select');
+    
+    // Clear existing options
+    select.innerHTML = '<option value="">Seleccione una ciudad</option>';
+    
+    // Add cities grouped by province
+    const provinces = {};
+    cities.forEach(city => {
+      if (!provinces[city.ct_provincia]) {
+        provinces[city.ct_provincia] = [];
+      }
+      provinces[city.ct_provincia].push(city);
+    });
+    
+    // Create optgroups
+    Object.keys(provinces).sort().forEach(province => {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = province;
+      
+      provinces[province].forEach(city => {
+        const option = document.createElement('option');
+        option.value = city.ct_codigo;
+        option.textContent = city.ct_nombre;
+        optgroup.appendChild(option);
+      });
+      
+      select.appendChild(optgroup);
+    });
+    
+  } catch (error) {
+    console.error('Failed to load cities:', error);
+  }
+}
+
+// Load on page load
+loadCities();
+```
+
+```python Python - City Lookup
+import requests
+from collections import defaultdict
+
+def get_cities():
+    """Fetch all cities from API"""
+    url = "https://api.example.com/api/ecom/ciudad"
+    response = requests.get(url)
+    return response.json()
+
+def get_cities_by_province():
+    """Get cities grouped by province"""
+    cities = get_cities()
+    provinces = defaultdict(list)
+    
+    for city in cities:
+        provinces[city['ct_provincia']].append(city)
+    
+    return dict(provinces)
+
+def find_city_by_code(code):
+    """Find a city by its code"""
+    cities = get_cities()
+    for city in cities:
+        if city['ct_codigo'] == code:
+            return city
+    return None
+
+# Usage examples
+cities_by_province = get_cities_by_province()
+for province, cities in cities_by_province.items():
+    print(f"{province}:")
+    for city in cities:
+        print(f"  - {city['ct_nombre']} ({city['ct_codigo']})")
+
+# Find specific city
+quito = find_city_by_code('UIO')
+if quito:
+    print(f"Found: {quito['ct_nombre']}, {quito['ct_provincia']}")
+```
+
+</CodeGroup>
+
+### Filtering and Search
+
+Implement city search and filtering:
+
+```javascript
+async function searchCities(query) {
+  const response = await fetch('https://api.example.com/api/ecom/ciudad');
+  const cities = await response.json();
+  
+  const searchTerm = query.toLowerCase();
+  
+  return cities.filter(city => 
+    city.ct_nombre.toLowerCase().includes(searchTerm) ||
+    city.ct_provincia.toLowerCase().includes(searchTerm) ||
+    city.ct_codigo.toLowerCase().includes(searchTerm)
+  );
+}
+
+// Usage
+const results = await searchCities('qui');
+// Returns cities matching 'qui' (e.g., Quito)
+```
+
+---
+
+## Data Structure
+
+### City Code (`ct_codigo`)
+
+The city code is typically a 3-letter abbreviation:
+- **UIO**: Quito
+- **GYE**: Guayaquil
+- **CUE**: Cuenca
+- **AMB**: Ambato
+- **MCH**: Machala
+
+<Note>
+  City codes are used as foreign keys in customer records and should be validated against the cities list before submission.
+</Note>
+
+### Active Status (`ct_activo`)
+
+Cities have an active flag to indicate if they're available for selection:
+- `true`: City is active and can be selected
+- `false`: City is inactive (historical data only)
+
+<Info>
+  Inactive cities may still appear in the API response but should typically be filtered out in UI dropdowns. They're kept for maintaining referential integrity with existing customer records.
+</Info>
+
+---
+
+## Response Characteristics
+
+### Empty Response
+
+If no cities are configured in the system, the endpoint returns an empty array:
+
+```json
+[]
+```
+
+This is a valid response (200 OK) and should be handled gracefully in client applications.
+
+### Response Size
+
+The cities list is typically small (dozens to hundreds of entries) and can be:
+- Cached client-side for performance
+- Loaded once on application startup
+- Refreshed periodically if cities change
+
+### No Pagination
+
+Unlike other list endpoints, the cities endpoint returns all cities in a single response without pagination. This is intentional as:
+- The dataset is small
+- Cities are needed in full for dropdown population
+- Pagination would complicate UI implementation
+
+---
+
+## Integration with Registration
+
+The city code is used during customer registration:
+
+```json
+POST /api/ecom/auth/register
+{
+  "email": "cliente@example.com",
+  "password": "securePassword123",
+  "cli_ruc_ced": "1234567890",
+  "cliente": {
+    "cli_nombre": "Juan Pérez",
+    "cli_telefono": "0987654321",
+    "cli_celular": "987654321",
+    "cli_direccion": "Av. Principal 123",
+    "ct_codigo": "UIO"  // <- City code from cities list
+  }
+}
+```
+
+<Warning>
+  Always validate that the `ct_codigo` provided during registration exists in the cities list returned by this endpoint. Using an invalid city code will cause registration to fail.
+</Warning>
+
+---
+
+## Best Practices
+
+### Client-Side Caching
+
+Cache the cities list to reduce API calls:
+
+```javascript
+class CityService {
+  constructor() {
+    this.cache = null;
+    this.cacheTime = null;
+    this.cacheDuration = 3600000; // 1 hour
+  }
+  
+  async getCities() {
+    const now = Date.now();
+    
+    // Return cached data if still valid
+    if (this.cache && (now - this.cacheTime) < this.cacheDuration) {
+      return this.cache;
+    }
+    
+    // Fetch fresh data
+    const response = await fetch('https://api.example.com/api/ecom/ciudad');
+    this.cache = await response.json();
+    this.cacheTime = now;
+    
+    return this.cache;
+  }
+  
+  invalidateCache() {
+    this.cache = null;
+    this.cacheTime = null;
+  }
+}
+
+const cityService = new CityService();
+```
+
+### Dropdown Organization
+
+Group cities by province for better UX:
+
+```html
+<select id="city-select">
+  <option value="">Seleccione una ciudad</option>
+  <optgroup label="Pichincha">
+    <option value="UIO">Quito</option>
+  </optgroup>
+  <optgroup label="Guayas">
+    <option value="GYE">Guayaquil</option>
+  </optgroup>
+  <optgroup label="Azuay">
+    <option value="CUE">Cuenca</option>
+  </optgroup>
+</select>
+```
+
+### Error Handling
+
+Handle cases where cities cannot be loaded:
+
+```javascript
+async function loadCitiesWithFallback() {
+  try {
+    const response = await fetch('https://api.example.com/api/ecom/ciudad');
+    
+    if (!response.ok) {
+      throw new Error('Failed to fetch cities');
+    }
+    
+    const cities = await response.json();
+    
+    if (cities.length === 0) {
+      console.warn('No cities available');
+      showMessage('No hay ciudades disponibles en este momento');
+      return [];
+    }
+    
+    return cities;
+    
+  } catch (error) {
+    console.error('Error loading cities:', error);
+    showMessage('Error al cargar las ciudades. Por favor, intente nuevamente.');
+    return [];
+  }
+}
+```
+
+---
+
+## Error Responses
+
+```json 500 Internal Server Error
+{
+  "message": "Error message details"
+}
+```
+
+<Info>
+  The endpoint returns a 500 status code only in case of server errors. Empty city lists return 200 with an empty array.
+</Info>
+
+---
+
+## Source Code Reference
+
+Implementation details can be found in:
+- Routes: `/src/routes/ecom.ciudad.routes.js:1-9`
+- Controller: `/src/controllers/ecom.ciudad.controller.js:6-25`
+- Model: `/src/models/ciudad.model.js`
+- Database: E-Commerce database connection via `/src/config/db_ecom.js`
+
+---
+
+## Related Endpoints
+
+The cities data is used in conjunction with:
+- **Customer Registration**: `POST /api/ecom/auth/register` - requires `ct_codigo` in customer details
+- **Customer Profile**: `GET /api/ecom/auth/me` - returns customer's city information
+
+<Note>
+  This endpoint provides reference data for location-based features across the e-commerce platform. The city codes are standardized and must match between registration, profile management, and shipping operations.
+</Note>

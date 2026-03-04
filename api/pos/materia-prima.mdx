@@ -1,0 +1,310 @@
+---
+title: Raw Materials
+description: Manage raw materials (materia prima) in the POS system
+---
+
+# Raw Materials
+
+The Raw Materials API allows you to manage ingredients and raw materials used in product recipes. You can create, read, update, and delete raw materials, search by name, and retrieve them formatted for select dropdowns.
+
+## Endpoints
+
+### POST /api/pos/materiaprima
+
+Create a new raw material in the system.
+
+<ParamField body="unidad_medida" type="string" required>
+  Unit of measurement (max 10 characters)
+</ParamField>
+
+<ParamField body="descripcion" type="string" required>
+  Raw material description (max 60 characters)
+</ParamField>
+
+<ParamField body="costo" type="number" required>
+  Cost per unit (must be numeric)
+</ParamField>
+
+<ParamField body="cantidad" type="integer" required>
+  Available quantity (must be integer)
+</ParamField>
+
+<ParamField body="prioridad" type="string" required>
+  Priority level: 'L' (Low) or 'F' (Fast/High)
+</ParamField>
+
+#### Response
+
+<ResponseField name="mp_codigo" type="string">
+  Generated raw material code
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X POST "http://localhost:3000/api/pos/materiaprima" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "unidad_medida": "KG",
+    "descripcion": "Mozzarella Cheese",
+    "costo": 8.50,
+    "cantidad": 100,
+    "prioridad": "F"
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "mp_codigo": "MP001",
+  "message": "Materia prima creada exitosamente"
+}
+```
+</Accordion>
+
+### GET /api/pos/materiaprima
+
+Get all raw materials with pagination.
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Total count of raw materials
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of raw material objects
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/materiaprima?page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 75,
+  "data": [
+    {
+      "mp_codigo": "MP001",
+      "descripcion": "Mozzarella Cheese",
+      "unidad_medida": "KG",
+      "costo": 8.50,
+      "cantidad": 100,
+      "prioridad": "F"
+    },
+    {
+      "mp_codigo": "MP002",
+      "descripcion": "Tomato Sauce",
+      "unidad_medida": "LT",
+      "costo": 3.20,
+      "cantidad": 50,
+      "prioridad": "L"
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/materiaprima/search
+
+Search raw materials by description.
+
+<ParamField query="name" type="string" required>
+  Description to search for
+</ParamField>
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Total count of matching raw materials
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of matching raw material objects
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/materiaprima/search?name=Cheese&page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 3,
+  "data": [
+    {
+      "mp_codigo": "MP001",
+      "descripcion": "Mozzarella Cheese",
+      "unidad_medida": "KG",
+      "costo": 8.50,
+      "cantidad": 100
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/materiaprima/type
+
+Get raw materials formatted for select dropdowns.
+
+#### Response
+
+<ResponseField name="data" type="array">
+  Array of simplified raw material objects for dropdowns
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/materiaprima/type" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+[
+  {
+    "value": "MP001",
+    "label": "Mozzarella Cheese (KG)"
+  },
+  {
+    "value": "MP002",
+    "label": "Tomato Sauce (LT)"
+  }
+]
+```
+</Accordion>
+
+### GET /api/pos/materiaprima/:id
+
+Get a specific raw material by ID.
+
+<ParamField path="id" type="string" required>
+  Raw material code/ID
+</ParamField>
+
+#### Response
+
+<ResponseField name="raw_material" type="object">
+  Raw material object with all details
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/materiaprima/MP001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "mp_codigo": "MP001",
+  "descripcion": "Mozzarella Cheese",
+  "unidad_medida": "KG",
+  "costo": 8.50,
+  "cantidad": 100,
+  "prioridad": "F"
+}
+```
+</Accordion>
+
+### PUT /api/pos/materiaprima/:id
+
+Update an existing raw material.
+
+<ParamField path="id" type="string" required>
+  Raw material code/ID to update
+</ParamField>
+
+<ParamField body="unidad_medida" type="string">
+  Unit of measurement (max 10 characters)
+</ParamField>
+
+<ParamField body="descripcion" type="string">
+  Raw material description (max 60 characters)
+</ParamField>
+
+<ParamField body="costo" type="number">
+  Cost per unit (must be numeric)
+</ParamField>
+
+<ParamField body="cantidad" type="integer">
+  Available quantity (must be integer)
+</ParamField>
+
+<ParamField body="prioridad" type="string">
+  Priority level: 'L' (Low) or 'F' (Fast/High)
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X PUT "http://localhost:3000/api/pos/materiaprima/MP001" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "costo": 9.00,
+    "cantidad": 150
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Materia prima actualizada exitosamente"
+}
+```
+</Accordion>
+
+### DELETE /api/pos/materiaprima/:id
+
+Delete a raw material by ID.
+
+<ParamField path="id" type="string" required>
+  Raw material code/ID to delete
+</ParamField>
+
+#### Response
+
+Returns 204 No Content on success.
+
+```bash cURL
+curl -X DELETE "http://localhost:3000/api/pos/materiaprima/MP001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```

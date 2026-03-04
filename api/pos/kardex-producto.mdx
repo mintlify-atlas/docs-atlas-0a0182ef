@@ -1,0 +1,230 @@
+---
+title: Product Kardex
+description: Track product inventory movements and transactions in the POS system
+---
+
+# Product Kardex
+
+The Product Kardex API allows you to track all inventory movements for finished products. It records transactions such as production entries (ESI - Entrada Standard Input), sales, returns, and other product movements.
+
+## Endpoints
+
+### POST /api/pos/kardexprod
+
+Create a new product kardex transaction.
+
+<ParamField body="prd_codigo" type="string" required>
+  Product code
+</ParamField>
+
+<ParamField body="trn_cod" type="string" required>
+  Transaction code (e.g., 'ESI' for standard input, 'VEN' for sale)
+</ParamField>
+
+<ParamField body="krd_prd_cantidad" type="number" required>
+  Transaction quantity (must be positive number)
+</ParamField>
+
+<ParamField body="est_cod" type="string">
+  Standard recipe code (required when trn_cod is 'ESI')
+</ParamField>
+
+<ParamField body="krd_prd_obs" type="string">
+  Observation or notes for the transaction
+</ParamField>
+
+#### Response
+
+<ResponseField name="krd_prd_codigo" type="string">
+  Generated kardex record ID
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X POST "http://localhost:3000/api/pos/kardexprod" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prd_codigo": "PRD001",
+    "trn_cod": "ESI",
+    "krd_prd_cantidad": 10,
+    "est_cod": "EST001",
+    "krd_prd_obs": "Production batch #123"
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "krd_prd_codigo": "KP001",
+  "message": "Kardex de producto creado exitosamente"
+}
+```
+</Accordion>
+
+### GET /api/pos/kardexprod
+
+Get all product kardex transactions with pagination.
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Total count of kardex records
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of kardex transaction objects
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/kardexprod?page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 250,
+  "data": [
+    {
+      "krd_prd_codigo": "KP001",
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Pizza Margherita",
+      "trn_cod": "ESI",
+      "trn_descripcion": "Entrada Standard Input",
+      "krd_prd_cantidad": 10,
+      "krd_prd_fecha": "2024-03-15T10:30:00.000Z",
+      "krd_prd_obs": "Production batch #123",
+      "est_cod": "EST001",
+      "saldo": 60
+    },
+    {
+      "krd_prd_codigo": "KP002",
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Pizza Margherita",
+      "trn_cod": "VEN",
+      "trn_descripcion": "Venta",
+      "krd_prd_cantidad": 2,
+      "krd_prd_fecha": "2024-03-15T14:20:00.000Z",
+      "krd_prd_obs": "Order #4567",
+      "est_cod": null,
+      "saldo": 58
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/kardexprod/product/:prd_codigo
+
+Get kardex transactions for a specific product.
+
+<ParamField path="prd_codigo" type="string" required>
+  Product code
+</ParamField>
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Total count of kardex records for this product
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of kardex transaction objects for the product
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/kardexprod/product/PRD001?page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 48,
+  "data": [
+    {
+      "krd_prd_codigo": "KP001",
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Pizza Margherita",
+      "trn_cod": "ESI",
+      "trn_descripcion": "Entrada Standard Input",
+      "krd_prd_cantidad": 10,
+      "krd_prd_fecha": "2024-03-15T10:30:00.000Z",
+      "krd_prd_obs": "Production batch #123",
+      "est_cod": "EST001",
+      "saldo": 60
+    }
+  ]
+}
+```
+</Accordion>
+
+### DELETE /api/pos/kardexprod/:id
+
+Delete a kardex transaction by ID.
+
+<ParamField path="id" type="string" required>
+  Kardex record ID to delete
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X DELETE "http://localhost:3000/api/pos/kardexprod/KP001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Registro eliminado correctamente"
+}
+```
+</Accordion>
+
+## Transaction Types
+
+Common transaction codes used in the Product Kardex:
+
+- **ESI**: Entrada Standard Input - Production entry based on a standard recipe
+- **VEN**: Venta - Sale transaction
+- **DEV**: Devolución - Return transaction
+- **AJU**: Ajuste - Inventory adjustment
+
+When using transaction type 'ESI', the `est_cod` field is mandatory to indicate which standard recipe was used for production.

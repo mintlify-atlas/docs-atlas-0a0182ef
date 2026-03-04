@@ -1,97 +1,371 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: DAF Backend Documentation
+description: Complete API documentation for the DAF e-commerce and Point of Sale backend system
+mode: custom
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-[#020627] dark:bg-[#020627]">
+  <div className="absolute inset-0 bg-gradient-to-br from-[#529c3a]/10 via-transparent to-[#238636]/10"></div>
+  
+  <div className="relative py-20 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-5xl mx-auto text-center">
+      <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white dark:text-white mb-6">
+        DAF Backend API
+      </h1>
+      <p className="text-lg sm:text-xl text-gray-300 dark:text-gray-300 max-w-2xl mx-auto mb-10">
+        Complete backend solution for e-commerce and Point of Sale systems with PostgreSQL database integration
+      </p>
+      
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <a 
+          href="/quickstart"
+          className="inline-flex items-center px-6 py-3 text-base font-semibold text-white bg-[#238636] hover:bg-[#529c3a] rounded-lg transition-colors no-underline"
+        >
+          Get Started
+        </a>
+        <a 
+          href="/api/pos/auth"
+          className="inline-flex items-center px-6 py-3 text-base font-semibold text-white border border-white/30 bg-white/10 hover:bg-white/20 rounded-lg transition-colors no-underline"
+        >
+          Explore API Reference
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+      Quick start
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Get up and running with DAF Backend in minutes
+    </p>
+  </div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+  <Steps>
+    <Step title="Clone the repository">
+      Clone the DAF Backend repository to your local machine:
+      
+      ```bash
+      git clone https://github.com/GoldenKra64/daf-backend.git
+      cd daf-backend
+      ```
+    </Step>
+    
+    <Step title="Install dependencies">
+      Install the required Node.js packages:
+      
+      ```bash
+      npm install
+      ```
+    </Step>
+    
+    <Step title="Configure environment variables">
+      Create a `.env` file in the root directory with your database credentials:
+      
+      ```bash
+      PORT=3000
+      
+      # POS Database Configuration
+      POS_HOST=localhost
+      POS_PORT=5432
+      POS_NAME=pos_database
+      
+      # E-commerce Database Configuration
+      ECOM_HOST=localhost
+      ECOM_PORT=5432
+      ECOM_NAME=ecom_database
+      
+      # JWT Configuration
+      JWT_SECRET=your_secret_key_here
+      
+      # Frontend Configuration
+      FRONTEND_IP=http://localhost:5173
+      
+      # Pagination
+      PAGINATION_LIMIT=10
+      ```
+    </Step>
+    
+    <Step title="Start the development server">
+      Run the server in development mode with auto-reload:
+      
+      ```bash
+      npm run dev
+      ```
+      
+      The API will be available at `http://localhost:3000`
+    </Step>
+    
+    <Step title="Test your first API call">
+      Authenticate to get your JWT token:
+      
+      ```bash cURL
+      curl -X POST http://localhost:3000/api/pos/auth \
+        -H "Content-Type: application/json" \
+        -d '{"usuario": "your_db_username", "password": "your_db_password"}'
+      ```
+      
+      <Accordion title="Example response">
+        ```json
+        {
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+          "usuario": "your_db_username"
+        }
+        ```
+      </Accordion>
+    </Step>
+  </Steps>
+</div>
 
-## Make it yours
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+      Explore by topic
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Choose your integration path
+    </p>
+  </div>
 
-Design a docs site that looks great and empowers your users.
+  <CardGroup cols={2}>
+    <Card 
+      title="POS System" 
+      icon="cash-register" 
+      href="/api/pos/auth"
+    >
+      Complete Point of Sale API with product management, inventory tracking, invoicing, and supplier management
+    </Card>
+    <Card 
+      title="E-Commerce Platform" 
+      icon="shopping-cart" 
+      href="/api/ecom/auth"
+    >
+      Customer-facing e-commerce API with shopping cart, payment processing, and product browsing
+    </Card>
+    <Card 
+      title="Authentication" 
+      icon="shield-halved" 
+      href="/authentication"
+    >
+      JWT-based authentication system with database credential management
+    </Card>
+    <Card 
+      title="Database Architecture" 
+      icon="database" 
+      href="/database"
+    >
+      PostgreSQL database design with connection pooling and credential-based access
+    </Card>
+  </CardGroup>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+      Key features
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Everything you need for modern commerce systems
+    </p>
+  </div>
 
-## Create beautiful pages
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)]">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#238636]/10 dark:bg-[#238636]/10 flex items-center justify-center">
+          <span className="text-[#238636] dark:text-[#529c3a] text-xl">🏗️</span>
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+            Dual-System Architecture
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Separate POS and E-commerce systems sharing a unified backend infrastructure
+          </p>
+        </div>
+      </div>
+    </div>
 
-Everything you need to create world-class documentation.
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)]">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#238636]/10 dark:bg-[#238636]/10 flex items-center justify-center">
+          <span className="text-[#238636] dark:text-[#529c3a] text-xl">🔐</span>
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+            JWT Authentication
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Secure authentication with database credentials embedded in JWT tokens
+          </p>
+        </div>
+      </div>
+    </div>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)]">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#238636]/10 dark:bg-[#238636]/10 flex items-center justify-center">
+          <span className="text-[#238636] dark:text-[#529c3a] text-xl">📦</span>
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+            Inventory Management
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Complete kardex tracking for products and raw materials with movement history
+          </p>
+        </div>
+      </div>
+    </div>
 
-## Need inspiration?
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)]">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#238636]/10 dark:bg-[#238636]/10 flex items-center justify-center">
+          <span className="text-[#238636] dark:text-[#529c3a] text-xl">🖼️</span>
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+            Image Upload Support
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Built-in image handling with Multer and Sharp for product photos
+          </p>
+        </div>
+      </div>
+    </div>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)]">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#238636]/10 dark:bg-[#238636]/10 flex items-center justify-center">
+          <span className="text-[#238636] dark:text-[#529c3a] text-xl">💳</span>
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+            Payment Processing
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            E-commerce payment integration with shopping cart management
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)]">
+      <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-[#238636]/10 dark:bg-[#238636]/10 flex items-center justify-center">
+          <span className="text-[#238636] dark:text-[#529c3a] text-xl">📄</span>
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+            Invoice Generation
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Complete invoicing system with transaction tracking and PDF generation
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+      API Reference
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Comprehensive documentation for all endpoints
+    </p>
+  </div>
+
+  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <a 
+      href="/api/pos/productos"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#60639a] hover:border-[#848c8e] dark:hover:border-[#848c8e] bg-white dark:bg-[rgba(48,54,79,1)] overflow-hidden transition-colors no-underline"
+    >
+      <div className="h-32 bg-gradient-to-br from-[#238636]/20 to-[#529c3a]/10 dark:from-[#238636]/20 dark:to-[#529c3a]/10 flex items-center justify-center">
+        <span className="text-5xl">📦</span>
+      </div>
+      <div className="p-5">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          Products & Inventory
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Manage products, raw materials, and inventory movements
+        </p>
+        <div className="flex items-center text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-[#848c8e]">
+          <span>Explore endpoints</span>
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a 
+      href="/api/pos/facturas"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#60639a] hover:border-[#848c8e] dark:hover:border-[#848c8e] bg-white dark:bg-[rgba(48,54,79,1)] overflow-hidden transition-colors no-underline"
+    >
+      <div className="h-32 bg-gradient-to-br from-[#238636]/20 to-[#529c3a]/10 dark:from-[#238636]/20 dark:to-[#529c3a]/10 flex items-center justify-center">
+        <span className="text-5xl">💰</span>
+      </div>
+      <div className="p-5">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          Sales & Invoicing
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Create invoices, manage clients, and track transactions
+        </p>
+        <div className="flex items-center text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-[#848c8e]">
+          <span>Explore endpoints</span>
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a 
+      href="/api/ecom/carrito"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#60639a] hover:border-[#848c8e] dark:hover:border-[#848c8e] bg-white dark:bg-[rgba(48,54,79,1)] overflow-hidden transition-colors no-underline"
+    >
+      <div className="h-32 bg-gradient-to-br from-[#238636]/20 to-[#529c3a]/10 dark:from-[#238636]/20 dark:to-[#529c3a]/10 flex items-center justify-center">
+        <span className="text-5xl">🛒</span>
+      </div>
+      <div className="p-5">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          E-Commerce Shopping
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Shopping cart, payments, and customer management
+        </p>
+        <div className="flex items-center text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-[#848c8e]">
+          <span>Explore endpoints</span>
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl border border-gray-200 dark:border-[#60639a] bg-white dark:bg-[rgba(48,54,79,1)] p-8 sm:p-12 text-center">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+      Ready to get started?
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-8">
+      Follow our quickstart guide to set up your development environment and make your first API call
+    </p>
+    <a 
+      href="/quickstart"
+      className="inline-flex items-center px-6 py-3 text-base font-semibold text-white bg-[#238636] hover:bg-[#529c3a] rounded-lg transition-colors no-underline"
+    >
+      Start Building
+    </a>
+  </div>
+</div>

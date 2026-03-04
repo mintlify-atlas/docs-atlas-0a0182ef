@@ -1,0 +1,299 @@
+---
+title: Raw Material Kardex
+description: Track raw material inventory movements in the POS system
+---
+
+# Raw Material Kardex
+
+The Raw Material Kardex API allows you to track all inventory movements for raw materials. It records transactions such as purchases, usage in production, returns, adjustments, and other material movements.
+
+## Endpoints
+
+### POST /api/pos/kardexmp
+
+Create a new raw material kardex transaction.
+
+<ParamField body="mp_codigo" type="string" required>
+  Raw material code
+</ParamField>
+
+<ParamField body="trn_cod" type="string" required>
+  Transaction code (e.g., 'COM' for purchase, 'CON' for consumption)
+</ParamField>
+
+<ParamField body="krd_mp_cantidad" type="number" required>
+  Transaction quantity
+</ParamField>
+
+<ParamField body="krd_mp_obs" type="string">
+  Observation or notes for the transaction
+</ParamField>
+
+<ParamField body="krd_mp_fecha" type="string">
+  Transaction date (ISO 8601 format)
+</ParamField>
+
+#### Response
+
+Returns 201 Created on success.
+
+```bash cURL
+curl -X POST "http://localhost:3000/api/pos/kardexmp" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mp_codigo": "MP001",
+    "trn_cod": "COM",
+    "krd_mp_cantidad": 50,
+    "krd_mp_obs": "Purchase order #789"
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "krd_mp_codigo": "KMP001",
+  "message": "Kardex de materia prima creado exitosamente"
+}
+```
+</Accordion>
+
+### GET /api/pos/kardexmp
+
+Get all raw material kardex transactions with pagination.
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Total count of kardex records
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of kardex transaction objects
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/kardexmp?page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 320,
+  "data": [
+    {
+      "krd_mp_codigo": "KMP001",
+      "mp_codigo": "MP001",
+      "mp_descripcion": "Mozzarella Cheese",
+      "unidad_medida": "KG",
+      "trn_cod": "COM",
+      "trn_descripcion": "Compra",
+      "krd_mp_cantidad": 50,
+      "krd_mp_fecha": "2024-03-15T08:00:00.000Z",
+      "krd_mp_obs": "Purchase order #789",
+      "saldo": 150
+    },
+    {
+      "krd_mp_codigo": "KMP002",
+      "mp_codigo": "MP001",
+      "mp_descripcion": "Mozzarella Cheese",
+      "unidad_medida": "KG",
+      "trn_cod": "CON",
+      "trn_descripcion": "Consumo",
+      "krd_mp_cantidad": 2.5,
+      "krd_mp_fecha": "2024-03-15T10:30:00.000Z",
+      "krd_mp_obs": "Used in production batch #123",
+      "saldo": 147.5
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/kardexmp/search
+
+Search kardex transactions by raw material name.
+
+<ParamField query="name" type="string" required>
+  Raw material description to search for
+</ParamField>
+
+<ParamField query="page" type="number">
+  Page number for pagination (default: 1)
+</ParamField>
+
+#### Response
+
+<ResponseField name="page" type="number">
+  Current page number
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Total count of matching kardex records
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Array of matching kardex transaction objects
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/kardexmp/search?name=Cheese&page=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "page": 1,
+  "limit": 20,
+  "count": 15,
+  "data": [
+    {
+      "krd_mp_codigo": "KMP001",
+      "mp_codigo": "MP001",
+      "mp_descripcion": "Mozzarella Cheese",
+      "trn_cod": "COM",
+      "krd_mp_cantidad": 50,
+      "krd_mp_fecha": "2024-03-15T08:00:00.000Z"
+    }
+  ]
+}
+```
+</Accordion>
+
+### GET /api/pos/kardexmp/:id
+
+Get a specific raw material kardex transaction by ID.
+
+<ParamField path="id" type="string" required>
+  Kardex record ID
+</ParamField>
+
+#### Response
+
+<ResponseField name="kardex" type="object">
+  Kardex transaction object with all details
+</ResponseField>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/kardexmp/KMP001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+<Accordion title="Example response">
+```json
+{
+  "krd_mp_codigo": "KMP001",
+  "mp_codigo": "MP001",
+  "mp_descripcion": "Mozzarella Cheese",
+  "unidad_medida": "KG",
+  "trn_cod": "COM",
+  "trn_descripcion": "Compra",
+  "krd_mp_cantidad": 50,
+  "krd_mp_fecha": "2024-03-15T08:00:00.000Z",
+  "krd_mp_obs": "Purchase order #789",
+  "saldo": 150,
+  "costo_unitario": 8.50
+}
+```
+</Accordion>
+
+### PUT /api/pos/kardexmp/:id
+
+Update an existing raw material kardex transaction.
+
+<ParamField path="id" type="string" required>
+  Kardex record ID to update
+</ParamField>
+
+<ParamField body="mp_codigo" type="string">
+  Raw material code
+</ParamField>
+
+<ParamField body="trn_cod" type="string">
+  Transaction code
+</ParamField>
+
+<ParamField body="krd_mp_cantidad" type="number">
+  Transaction quantity
+</ParamField>
+
+<ParamField body="krd_mp_obs" type="string">
+  Observation or notes
+</ParamField>
+
+<ParamField body="krd_mp_fecha" type="string">
+  Transaction date (ISO 8601 format)
+</ParamField>
+
+#### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+```bash cURL
+curl -X PUT "http://localhost:3000/api/pos/kardexmp/KMP001" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "krd_mp_cantidad": 55,
+    "krd_mp_obs": "Updated quantity - Purchase order #789"
+  }'
+```
+
+<Accordion title="Example response">
+```json
+{
+  "message": "Kardex de materia prima actualizado exitosamente"
+}
+```
+</Accordion>
+
+### DELETE /api/pos/kardexmp/:id
+
+Delete a raw material kardex transaction by ID.
+
+<ParamField path="id" type="string" required>
+  Kardex record ID to delete
+</ParamField>
+
+#### Response
+
+Returns 204 No Content on success.
+
+```bash cURL
+curl -X DELETE "http://localhost:3000/api/pos/kardexmp/KMP001" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+## Transaction Types
+
+Common transaction codes used in the Raw Material Kardex:
+
+- **COM**: Compra - Purchase/incoming transaction
+- **CON**: Consumo - Consumption/usage in production
+- **DEV**: Devolución - Return transaction
+- **AJU**: Ajuste - Inventory adjustment
+- **MER**: Merma - Wastage/loss
+
+The kardex automatically calculates running balances (saldo) based on the transaction type and quantity.

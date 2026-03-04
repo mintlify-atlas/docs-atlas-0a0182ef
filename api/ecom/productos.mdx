@@ -1,0 +1,538 @@
+---
+title: 'Products'
+description: 'Product browsing and search endpoints for E-Commerce customers'
+---
+
+# Products
+
+Browse, search, and filter products available in the e-commerce catalog.
+
+## List Products
+
+<Card title="GET /api/ecom/producto" icon="list">
+  Get paginated list of products with optional filters
+</Card>
+
+Retrieve a paginated list of public products with optional filtering by search query, category, and price range.
+
+### Query Parameters
+
+<ParamField query="q" type="string">
+  Search query to filter products by name or description
+</ParamField>
+
+<ParamField query="cat" type="string">
+  Category filter to show products from specific category
+</ParamField>
+
+<ParamField query="minPrice" type="number">
+  Minimum price filter (inclusive)
+</ParamField>
+
+<ParamField query="maxPrice" type="number">
+  Maximum price filter (inclusive)
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number for pagination (starts at 1)
+</ParamField>
+
+<Info>
+  The page limit is controlled by the `PAGINATION_LIMIT` environment variable (default: 20 items per page).
+</Info>
+
+### Response
+
+<ResponseField name="data" type="array">
+  Array of product objects
+  
+  <Expandable title="Product object properties">
+    <ResponseField name="prd_codigo" type="string">
+      Product unique identifier
+    </ResponseField>
+    
+    <ResponseField name="prd_nombre" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="prd_descripcion" type="string">
+      Product description
+    </ResponseField>
+    
+    <ResponseField name="prd_precio" type="number">
+      Product price
+    </ResponseField>
+    
+    <ResponseField name="prd_stock" type="number">
+      Available stock quantity
+    </ResponseField>
+    
+    <ResponseField name="cat_nombre" type="string">
+      Category name
+    </ResponseField>
+    
+    <ResponseField name="prd_imagen" type="string">
+      Product image URL or path
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata
+  
+  <Expandable title="Pagination properties">
+    <ResponseField name="page" type="number">
+      Current page number
+    </ResponseField>
+    
+    <ResponseField name="limit" type="number">
+      Number of items per page
+    </ResponseField>
+    
+    <ResponseField name="totalCount" type="number">
+      Total number of products matching filters
+    </ResponseField>
+    
+    <ResponseField name="totalPages" type="number">
+      Total number of pages available
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Requests
+
+<CodeGroup>
+
+```bash Basic List
+curl -X GET "https://api.example.com/api/ecom/producto?page=1"
+```
+
+```bash Search Query
+curl -X GET "https://api.example.com/api/ecom/producto?q=laptop&page=1"
+```
+
+```bash Category Filter
+curl -X GET "https://api.example.com/api/ecom/producto?cat=electronics&page=1"
+```
+
+```bash Price Range
+curl -X GET "https://api.example.com/api/ecom/producto?minPrice=100&maxPrice=500&page=1"
+```
+
+```bash Combined Filters
+curl -X GET "https://api.example.com/api/ecom/producto?q=laptop&cat=electronics&minPrice=500&maxPrice=2000&page=1"
+```
+
+```javascript JavaScript
+// Basic product list
+const response = await fetch('https://api.example.com/api/ecom/producto?page=1');
+const data = await response.json();
+console.log(data.data); // Products array
+console.log(data.pagination); // Pagination info
+
+// With filters
+const params = new URLSearchParams({
+  q: 'laptop',
+  cat: 'electronics',
+  minPrice: '500',
+  maxPrice: '2000',
+  page: '1'
+});
+
+const filteredResponse = await fetch(`https://api.example.com/api/ecom/producto?${params}`);
+const filteredData = await filteredResponse.json();
+```
+
+```python Python
+import requests
+
+# Basic product list
+url = "https://api.example.com/api/ecom/producto"
+params = {"page": 1}
+response = requests.get(url, params=params)
+data = response.json()
+print(f"Products: {data['data']}")
+print(f"Pagination: {data['pagination']}")
+
+# With filters
+filtered_params = {
+    "q": "laptop",
+    "cat": "electronics",
+    "minPrice": 500,
+    "maxPrice": 2000,
+    "page": 1
+}
+filtered_response = requests.get(url, params=filtered_params)
+filtered_data = filtered_response.json()
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json
+{
+  "data": [
+    {
+      "prd_codigo": "PRD001",
+      "prd_nombre": "Laptop Gaming MSI",
+      "prd_descripcion": "Laptop gaming de alto rendimiento con RTX 4060",
+      "prd_precio": 1299.99,
+      "prd_stock": 15,
+      "cat_nombre": "Electronics",
+      "prd_imagen": "/images/products/laptop-msi.jpg"
+    },
+    {
+      "prd_codigo": "PRD002",
+      "prd_nombre": "Laptop Dell XPS 15",
+      "prd_descripcion": "Laptop profesional con pantalla 4K",
+      "prd_precio": 1499.99,
+      "prd_stock": 8,
+      "cat_nombre": "Electronics",
+      "prd_imagen": "/images/products/laptop-dell.jpg"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "totalCount": 42,
+    "totalPages": 3
+  }
+}
+```
+
+<Note>
+  The `total_count` field from the database window function is automatically removed from individual product objects to keep the response clean.
+</Note>
+
+---
+
+## Get Product Details
+
+<Card title="GET /api/ecom/producto/:id" icon="box">
+  Get detailed information about a specific product
+</Card>
+
+Retrieve complete details for a single product by its ID.
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  Product unique identifier (prd_codigo)
+</ParamField>
+
+### Response
+
+<ResponseField name="product" type="object">
+  Complete product information
+  
+  <Expandable title="Product details">
+    <ResponseField name="prd_codigo" type="string">
+      Product unique identifier
+    </ResponseField>
+    
+    <ResponseField name="prd_nombre" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="prd_descripcion" type="string">
+      Detailed product description
+    </ResponseField>
+    
+    <ResponseField name="prd_precio" type="number">
+      Product price
+    </ResponseField>
+    
+    <ResponseField name="prd_stock" type="number">
+      Available stock quantity
+    </ResponseField>
+    
+    <ResponseField name="cat_codigo" type="string">
+      Category code
+    </ResponseField>
+    
+    <ResponseField name="cat_nombre" type="string">
+      Category name
+    </ResponseField>
+    
+    <ResponseField name="prd_imagen" type="string">
+      Product image URL or path
+    </ResponseField>
+    
+    <ResponseField name="prd_activo" type="boolean">
+      Whether product is active/available
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Requests
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.example.com/api/ecom/producto/PRD001"
+```
+
+```javascript JavaScript
+const productId = 'PRD001';
+const response = await fetch(`https://api.example.com/api/ecom/producto/${productId}`);
+const product = await response.json();
+
+if (response.ok) {
+  console.log('Product:', product);
+  console.log('Price:', product.prd_precio);
+  console.log('Stock:', product.prd_stock);
+} else {
+  console.error('Product not found');
+}
+```
+
+```python Python
+import requests
+
+product_id = "PRD001"
+url = f"https://api.example.com/api/ecom/producto/{product_id}"
+response = requests.get(url)
+
+if response.status_code == 200:
+    product = response.json()
+    print(f"Product: {product['prd_nombre']}")
+    print(f"Price: ${product['prd_precio']}")
+    print(f"Stock: {product['prd_stock']}")
+else:
+    print("Product not found")
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json 200 OK
+{
+  "prd_codigo": "PRD001",
+  "prd_nombre": "Laptop Gaming MSI",
+  "prd_descripcion": "Laptop gaming de alto rendimiento con procesador Intel Core i7, 16GB RAM, RTX 4060, SSD 512GB. Pantalla 15.6\" 144Hz. Ideal para gaming y trabajo profesional.",
+  "prd_precio": 1299.99,
+  "prd_stock": 15,
+  "cat_codigo": "CAT001",
+  "cat_nombre": "Electronics",
+  "prd_imagen": "/images/products/laptop-msi.jpg",
+  "prd_activo": true
+}
+```
+
+```json 404 Not Found
+{
+  "message": "Producto no encontrado"
+}
+```
+
+---
+
+## Product Filtering
+
+The product list endpoint supports multiple filters that can be combined:
+
+### Search Query (`q`)
+
+Filters products by name or description. The search is typically case-insensitive and may support partial matches.
+
+```bash
+GET /api/ecom/producto?q=laptop
+```
+
+### Category Filter (`cat`)
+
+Filters products by category code or name.
+
+```bash
+GET /api/ecom/producto?cat=electronics
+```
+
+### Price Range
+
+Filter products within a specific price range using `minPrice` and `maxPrice` parameters.
+
+```bash
+GET /api/ecom/producto?minPrice=500&maxPrice=2000
+```
+
+<Info>
+  Price filters are inclusive, meaning products with prices equal to `minPrice` or `maxPrice` will be included in results.
+</Info>
+
+### Combining Filters
+
+All filters can be combined for more specific searches:
+
+```bash
+GET /api/ecom/producto?q=gaming&cat=electronics&minPrice=1000&maxPrice=2000&page=1
+```
+
+---
+
+## Pagination
+
+Product listings are paginated to improve performance and user experience.
+
+### How Pagination Works
+
+- Default limit: 20 products per page (configurable via `PAGINATION_LIMIT`)
+- Pages start at 1 (not 0)
+- The response includes pagination metadata
+- Empty results return an empty array with pagination info
+
+### Pagination Metadata
+
+Each list response includes:
+
+```json
+"pagination": {
+  "page": 1,        // Current page
+  "limit": 20,      // Items per page
+  "totalCount": 42, // Total products matching filters
+  "totalPages": 3   // Total pages available
+}
+```
+
+### Example: Fetching All Pages
+
+<CodeGroup>
+
+```javascript JavaScript
+async function getAllProducts() {
+  const products = [];
+  let page = 1;
+  let hasMore = true;
+
+  while (hasMore) {
+    const response = await fetch(
+      `https://api.example.com/api/ecom/producto?page=${page}`
+    );
+    const data = await response.json();
+    
+    products.push(...data.data);
+    hasMore = page < data.pagination.totalPages;
+    page++;
+  }
+
+  return products;
+}
+```
+
+```python Python
+import requests
+
+def get_all_products():
+    products = []
+    page = 1
+    has_more = True
+    
+    while has_more:
+        response = requests.get(
+            f"https://api.example.com/api/ecom/producto?page={page}"
+        )
+        data = response.json()
+        
+        products.extend(data['data'])
+        has_more = page < data['pagination']['totalPages']
+        page += 1
+    
+    return products
+```
+
+</CodeGroup>
+
+---
+
+## Error Handling
+
+### Common Error Responses
+
+```json 500 Internal Server Error
+{
+  "message": "Error al obtener productos"
+}
+```
+
+```json 404 Not Found (Single Product)
+{
+  "message": "Producto no encontrado"
+}
+```
+
+<Warning>
+  If an invalid page number is provided (e.g., page 99 when only 3 pages exist), the API will return an empty data array with the correct pagination metadata.
+</Warning>
+
+---
+
+## Use Cases
+
+### Storefront Product Listing
+
+Display products on your e-commerce homepage:
+
+```javascript
+const response = await fetch('https://api.example.com/api/ecom/producto?page=1');
+const { data: products, pagination } = await response.json();
+
+// Display products in grid
+products.forEach(product => {
+  displayProduct(product);
+});
+
+// Show pagination controls
+showPagination(pagination);
+```
+
+### Product Search
+
+Implement search functionality:
+
+```javascript
+const searchTerm = 'laptop';
+const response = await fetch(
+  `https://api.example.com/api/ecom/producto?q=${encodeURIComponent(searchTerm)}`
+);
+const { data: results } = await response.json();
+```
+
+### Category Browsing
+
+Show products from specific category:
+
+```javascript
+const category = 'electronics';
+const response = await fetch(
+  `https://api.example.com/api/ecom/producto?cat=${category}&page=1`
+);
+const { data: categoryProducts } = await response.json();
+```
+
+### Product Detail Page
+
+Show detailed product information:
+
+```javascript
+const productId = 'PRD001';
+const response = await fetch(
+  `https://api.example.com/api/ecom/producto/${productId}`
+);
+const product = await response.json();
+
+// Display product details, add to cart button, etc.
+```
+
+---
+
+## Source Code Reference
+
+Implementation details can be found in:
+- Routes: `/src/routes/ecom.producto.routes.js:5-10`
+- Controller: `/src/controllers/ecom.producto.controller.js:6-72`
+- Model: `/src/models/ecom.producto.model.js`
+
+<Note>
+  Products displayed through this API are filtered to show only public/active products. Internal or inactive products are not exposed through the e-commerce endpoints.
+</Note>

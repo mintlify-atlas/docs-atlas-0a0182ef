@@ -1,0 +1,784 @@
+---
+title: Proveedores (Suppliers)
+description: Manage supplier information including company details, contact information, and location data
+---
+
+# Proveedores API
+
+The Proveedores (Suppliers) API provides complete CRUD operations for managing supplier information in the POS system. Suppliers are registered with their business details, contact information, and are linked to cities for geographical organization.
+
+## Endpoints Overview
+
+| Method | Endpoint | Authentication | Description |
+|--------|----------|----------------|-------------|
+| POST | `/api/pos/proveedor` | Required | Create a new supplier |
+| GET | `/api/pos/proveedor` | Required | Get all suppliers with pagination |
+| GET | `/api/pos/proveedor/search` | Required | Search suppliers by name or RUC |
+| GET | `/api/pos/proveedor/:id` | Required | Get supplier by ID |
+| PUT | `/api/pos/proveedor/:id` | Required | Update supplier information |
+| DELETE | `/api/pos/proveedor/:id` | Required | Soft delete supplier (marks as inactive) |
+
+---
+
+## POST /api/pos/proveedor
+
+Create a new supplier in the system. All fields are validated using the proveedor DTO schema before insertion.
+
+<Note>
+All authenticated requests must include a valid JWT token in the Authorization header.
+</Note>
+
+### Request
+
+<ParamField body="prv_razonsocial" type="string" required>
+  Company business name. Must be between 7 and 120 characters.
+</ParamField>
+
+<ParamField body="prv_ruc" type="string" required>
+  Tax identification number (RUC). Must be exactly 13 numeric digits. Must be unique across all suppliers.
+</ParamField>
+
+<ParamField body="prv_telefono" type="string" required>
+  Landline phone number. Maximum 10 numeric digits.
+</ParamField>
+
+<ParamField body="prv_celular" type="string" required>
+  Mobile phone number. Maximum 9 numeric digits.
+</ParamField>
+
+<ParamField body="prv_mail" type="string" required>
+  Email address. Must be valid email format, maximum 60 characters.
+</ParamField>
+
+<ParamField body="prv_direccion" type="string" required>
+  Physical address. Between 5 and 60 characters.
+</ParamField>
+
+<ParamField body="ct_codigo" type="string" required>
+  City code (foreign key). Must reference a valid city in the database.
+</ParamField>
+
+<ParamField body="prv_estado" type="string" required>
+  Supplier status. Valid values: `ACT` (Active), `INA` (Inactive). Defaults to `ACT`.
+</ParamField>
+
+<ParamField body="prv_fecha_alta" type="date">
+  Registration date. Defaults to current date if not provided.
+</ParamField>
+
+### Response
+
+<ResponseField name="prv_codigo" type="string">
+  Auto-generated unique supplier code
+</ResponseField>
+
+<ResponseField name="prv_razonsocial" type="string">
+  Company business name
+</ResponseField>
+
+<ResponseField name="prv_ruc" type="string">
+  Tax identification number
+</ResponseField>
+
+<ResponseField name="prv_telefono" type="string">
+  Landline phone number
+</ResponseField>
+
+<ResponseField name="prv_celular" type="string">
+  Mobile phone number
+</ResponseField>
+
+<ResponseField name="prv_mail" type="string">
+  Email address
+</ResponseField>
+
+<ResponseField name="prv_direccion" type="string">
+  Physical address
+</ResponseField>
+
+<ResponseField name="ct_codigo" type="string">
+  City code
+</ResponseField>
+
+<ResponseField name="prv_estado" type="string">
+  Supplier status (ACT/INA)
+</ResponseField>
+
+<ResponseField name="prv_fecha_alta" type="date">
+  Registration date
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/pos/proveedor \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+    "prv_ruc": "1234567890001",
+    "prv_telefono": "0987654321",
+    "prv_celular": "098765432",
+    "prv_mail": "contacto@garcia.com",
+    "prv_direccion": "Av. Principal 123 y Secundaria",
+    "ct_codigo": "CT001",
+    "prv_estado": "ACT",
+    "prv_fecha_alta": "2024-03-04"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:3000/api/pos/proveedor', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    prv_razonsocial: 'DISTRIBUIDORA ALIMENTICIA GARCIA S.A.',
+    prv_ruc: '1234567890001',
+    prv_telefono: '0987654321',
+    prv_celular: '098765432',
+    prv_mail: 'contacto@garcia.com',
+    prv_direccion: 'Av. Principal 123 y Secundaria',
+    ct_codigo: 'CT001',
+    prv_estado: 'ACT',
+    prv_fecha_alta: '2024-03-04'
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/proveedor"
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+payload = {
+    "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+    "prv_ruc": "1234567890001",
+    "prv_telefono": "0987654321",
+    "prv_celular": "098765432",
+    "prv_mail": "contacto@garcia.com",
+    "prv_direccion": "Av. Principal 123 y Secundaria",
+    "ct_codigo": "CT001",
+    "prv_estado": "ACT",
+    "prv_fecha_alta": "2024-03-04"
+}
+
+response = requests.post(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (201 Created)">
+```json
+{
+  "prv_codigo": "PRV000123",
+  "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+  "prv_ruc": "1234567890001",
+  "prv_telefono": "0987654321",
+  "prv_celular": "098765432",
+  "prv_mail": "contacto@garcia.com",
+  "prv_direccion": "Av. Principal 123 y Secundaria",
+  "ct_codigo": "CT001",
+  "prv_estado": "ACT",
+  "prv_fecha_alta": "2024-03-04T00:00:00.000Z"
+}
+```
+</Accordion>
+
+<Accordion title="Validation Error (400)">
+```json
+{
+  "errors": [
+    "El RUC debe tener exactamente 13 dígitos",
+    "El correo es obligatorio"
+  ]
+}
+```
+
+<Note>
+Validation errors are returned as an array when the request body doesn't meet DTO validation requirements.
+</Note>
+</Accordion>
+
+<Accordion title="Duplicate RUC (400)">
+```json
+{
+  "message": "Ese RUC o Razón Social ya se encuentra registrado.",
+  "detail": "duplicate key value violates unique constraint",
+  "code": "23505"
+}
+```
+
+<Warning>
+This error occurs when attempting to create a supplier with a RUC or business name that already exists in the database.
+</Warning>
+</Accordion>
+
+<Accordion title="Invalid City (400)">
+```json
+{
+  "message": "La ciudad seleccionada no es válida.",
+  "detail": "insert or update on table violates foreign key constraint",
+  "code": "23503"
+}
+```
+</Accordion>
+
+---
+
+## GET /api/pos/proveedor
+
+Retrieve a paginated list of all active suppliers. Supports search functionality by business name or RUC.
+
+### Query Parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page number for pagination
+</ParamField>
+
+<ParamField query="limit" type="integer" default="10">
+  Number of records per page
+</ParamField>
+
+<ParamField query="search" type="string">
+  Search term to filter by business name or RUC (case-insensitive)
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="array">
+  Array of supplier objects
+  
+  <Expandable title="supplier object">
+    <ResponseField name="prv_codigo" type="string">
+      Supplier code
+    </ResponseField>
+    
+    <ResponseField name="prv_razonsocial" type="string">
+      Company business name
+    </ResponseField>
+    
+    <ResponseField name="prv_ruc" type="string">
+      Tax identification number
+    </ResponseField>
+    
+    <ResponseField name="prv_telefono" type="string">
+      Landline phone
+    </ResponseField>
+    
+    <ResponseField name="prv_celular" type="string">
+      Mobile phone
+    </ResponseField>
+    
+    <ResponseField name="prv_mail" type="string">
+      Email address
+    </ResponseField>
+    
+    <ResponseField name="prv_direccion" type="string">
+      Physical address
+    </ResponseField>
+    
+    <ResponseField name="prv_estado" type="string">
+      Status (ACT/INA)
+    </ResponseField>
+    
+    <ResponseField name="ct_codigo" type="string">
+      City code
+    </ResponseField>
+    
+    <ResponseField name="ciudad_nombre" type="string">
+      City name (joined from ciudad table)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="total" type="integer">
+  Total number of suppliers matching the search criteria
+</ResponseField>
+
+<ResponseField name="page" type="integer">
+  Current page number
+</ResponseField>
+
+<ResponseField name="totalPages" type="integer">
+  Total number of pages
+</ResponseField>
+
+<ResponseField name="limit" type="integer">
+  Number of records per page
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/proveedor?page=1&limit=10&search=garcia" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/proveedor?page=1&limit=10&search=garcia',
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/proveedor"
+params = {
+    "page": 1,
+    "limit": 10,
+    "search": "garcia"
+}
+headers = {
+    "Authorization": f"Bearer {token}"
+}
+
+response = requests.get(url, params=params, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Example
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "data": [
+    {
+      "prv_codigo": "PRV000123",
+      "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+      "prv_ruc": "1234567890001",
+      "prv_telefono": "0987654321",
+      "prv_celular": "098765432",
+      "prv_mail": "contacto@garcia.com",
+      "prv_direccion": "Av. Principal 123 y Secundaria",
+      "prv_estado": "ACT",
+      "ct_codigo": "CT001",
+      "ciudad_nombre": "Quito"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "totalPages": 1,
+  "limit": 10
+}
+```
+</Accordion>
+
+---
+
+## GET /api/pos/proveedor/search
+
+Fast search endpoint for finding suppliers by business name or RUC. Returns a simplified list limited to 20 results for autocomplete functionality.
+
+<Info>
+This endpoint is designed for quick searches and autocomplete features. It returns only basic supplier information and is limited to 20 results.
+</Info>
+
+### Query Parameters
+
+<ParamField query="q" type="string" required>
+  Search term to match against business name or RUC (case-insensitive)
+</ParamField>
+
+### Response
+
+Returns an array of supplier objects with basic information:
+
+<ResponseField name="prv_codigo" type="string">
+  Supplier code
+</ResponseField>
+
+<ResponseField name="prv_razonsocial" type="string">
+  Company business name
+</ResponseField>
+
+<ResponseField name="prv_ruc" type="string">
+  Tax identification number
+</ResponseField>
+
+<ResponseField name="prv_estado" type="string">
+  Status (ACT/INA)
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "http://localhost:3000/api/pos/proveedor/search?q=garcia" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/proveedor/search?q=garcia',
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/proveedor/search"
+params = {"q": "garcia"}
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.get(url, params=params, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+[
+  {
+    "prv_codigo": "PRV000123",
+    "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+    "prv_ruc": "1234567890001",
+    "prv_estado": "ACT"
+  },
+  {
+    "prv_codigo": "PRV000456",
+    "prv_razonsocial": "GARCIA HERMANOS CIA. LTDA.",
+    "prv_ruc": "1234567890002",
+    "prv_estado": "ACT"
+  }
+]
+```
+</Accordion>
+
+<Accordion title="Missing Parameter (400)">
+```json
+{
+  "message": "Parámetro q es requerido"
+}
+```
+</Accordion>
+
+---
+
+## GET /api/pos/proveedor/:id
+
+Retrieve detailed information for a specific supplier by their unique code.
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique supplier code (e.g., PRV000123)
+</ParamField>
+
+### Response
+
+Returns the complete supplier object with all fields.
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET http://localhost:3000/api/pos/proveedor/PRV000123 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/proveedor/PRV000123',
+  {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/proveedor/PRV000123"
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "prv_codigo": "PRV000123",
+  "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+  "prv_ruc": "1234567890001",
+  "prv_telefono": "0987654321",
+  "prv_celular": "098765432",
+  "prv_mail": "contacto@garcia.com",
+  "prv_direccion": "Av. Principal 123 y Secundaria",
+  "ct_codigo": "CT001",
+  "prv_estado": "ACT",
+  "prv_fecha_alta": "2024-03-04T00:00:00.000Z"
+}
+```
+</Accordion>
+
+<Accordion title="Not Found (404)">
+```json
+{
+  "message": "Proveedor no encontrado"
+}
+```
+</Accordion>
+
+---
+
+## PUT /api/pos/proveedor/:id
+
+Update supplier information. All fields are optional; only provided fields will be updated using COALESCE in the SQL query.
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique supplier code to update
+</ParamField>
+
+### Request
+
+<ParamField body="prv_razonsocial" type="string">
+  Company business name (min 7 characters)
+</ParamField>
+
+<ParamField body="prv_ruc" type="string">
+  Tax identification number (13 digits)
+</ParamField>
+
+<ParamField body="prv_telefono" type="string">
+  Landline phone number (max 10 digits)
+</ParamField>
+
+<ParamField body="prv_celular" type="string">
+  Mobile phone number (max 9 digits)
+</ParamField>
+
+<ParamField body="prv_mail" type="string">
+  Email address
+</ParamField>
+
+<ParamField body="prv_direccion" type="string">
+  Physical address
+</ParamField>
+
+<ParamField body="ct_codigo" type="string">
+  City code
+</ParamField>
+
+<ParamField body="prv_estado" type="string">
+  Supplier status (ACT/INA)
+</ParamField>
+
+### Response
+
+Returns the complete updated supplier object.
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X PUT http://localhost:3000/api/pos/proveedor/PRV000123 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prv_telefono": "0987654322",
+    "prv_mail": "nuevoemail@garcia.com"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/proveedor/PRV000123',
+  {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      prv_telefono: '0987654322',
+      prv_mail: 'nuevoemail@garcia.com'
+    })
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/proveedor/PRV000123"
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+payload = {
+    "prv_telefono": "0987654322",
+    "prv_mail": "nuevoemail@garcia.com"
+}
+
+response = requests.put(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Example
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "prv_codigo": "PRV000123",
+  "prv_razonsocial": "DISTRIBUIDORA ALIMENTICIA GARCIA S.A.",
+  "prv_ruc": "1234567890001",
+  "prv_telefono": "0987654322",
+  "prv_celular": "098765432",
+  "prv_mail": "nuevoemail@garcia.com",
+  "prv_direccion": "Av. Principal 123 y Secundaria",
+  "ct_codigo": "CT001",
+  "prv_estado": "ACT",
+  "prv_fecha_alta": "2024-03-04T00:00:00.000Z"
+}
+```
+</Accordion>
+
+---
+
+## DELETE /api/pos/proveedor/:id
+
+Soft delete a supplier by marking it as inactive (prv_estado = 'INA'). The supplier record is not physically removed from the database.
+
+<Warning>
+This is a soft delete operation. The supplier record remains in the database but is marked as inactive and will be filtered out from active supplier lists.
+</Warning>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique supplier code to delete
+</ParamField>
+
+### Response
+
+Returns 204 No Content on successful deletion.
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE http://localhost:3000/api/pos/proveedor/PRV000123 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'http://localhost:3000/api/pos/proveedor/PRV000123',
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  }
+);
+
+// 204 No Content - no response body
+console.log(response.status); // 204
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/proveedor/PRV000123"
+headers = {"Authorization": f"Bearer {token}"}
+
+response = requests.delete(url, headers=headers)
+print(response.status_code)  # 204
+```
+
+</CodeGroup>
+
+---
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Request successful |
+| 201 | Resource created successfully |
+| 204 | Resource deleted successfully (no content) |
+| 400 | Bad request - validation errors or constraint violations |
+| 404 | Supplier not found |
+| 500 | Internal server error |
+
+---
+
+## Database Constraints
+
+<Info>
+**Key Database Constraints:**
+- `prv_ruc` and `prv_razonsocial` must be unique across all suppliers
+- `ct_codigo` must reference a valid city in the ciudad table
+- Only active suppliers (`prv_estado = 'ACT'`) are returned in listing endpoints
+- Supplier codes are auto-generated by the database
+</Info>
+
+## Implementation Notes
+
+The Proveedores API uses connection pooling with user-specific database credentials extracted from the JWT token. Each request:
+
+1. Extracts credentials from `req.user` (populated by `verifyToken` middleware)
+2. Creates a dedicated connection pool using those credentials
+3. Executes the database operation
+4. Closes the connection pool in the `finally` block
+
+This ensures proper row-level security and audit trailing at the database level.

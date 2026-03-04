@@ -1,0 +1,372 @@
+---
+title: POS Authentication
+description: Authenticate POS users and manage sessions with JWT tokens
+---
+
+# POS Authentication
+
+The POS Authentication API enables secure user authentication for Point of Sale systems using database credentials. Authentication is performed by verifying user credentials against the PostgreSQL database roles, and successful authentication returns a JWT token for subsequent authorized requests.
+
+## Endpoints Overview
+
+| Method | Endpoint | Authentication | Description |
+|--------|----------|----------------|-------------|
+| POST | `/api/pos/auth/login` | None | Authenticate user and receive JWT token |
+| GET | `/api/pos/auth/access` | Required | Get user's role-based access permissions |
+
+---
+
+## POST /api/pos/auth/login
+
+Authenticates a POS user using their database credentials. The endpoint attempts to establish a database connection with the provided credentials, retrieves the user's role from PostgreSQL roles, and generates a JWT token upon successful authentication.
+
+### Request
+
+<ParamField body="user" type="string" required>
+  The database username for authentication
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The database password for authentication
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Status message indicating login success
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  JWT token for authenticated requests. Contains user credentials and role information.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  The PostgreSQL role name assigned to the authenticated user
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:3000/api/pos/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user": "ventas_user",
+    "password": "secure_password"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:3000/api/pos/auth/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    user: 'ventas_user',
+    password: 'secure_password'
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "http://localhost:3000/api/pos/auth/login"
+payload = {
+    "user": "ventas_user",
+    "password": "secure_password"
+}
+
+response = requests.post(url, json=payload)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Success Response (200 OK)">
+```json
+{
+  "message": "Login exitoso",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3VhcmlvIjoidmVudGFzX3VzZXIiLCJwYXNzd29yZCI6InNlY3VyZV9wYXNzd29yZCIsInJvbGUiOiJhZG1fdmVudGFzIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+  "role": "adm_ventas"
+}
+```
+</Accordion>
+
+<Accordion title="Bad Request (400)">
+```json
+{
+  "message": "user y password son requeridos"
+}
+```
+
+<Note>
+This error occurs when either `user` or `password` fields are missing from the request body.
+</Note>
+</Accordion>
+
+<Accordion title="Unauthorized (401)">
+```json
+{
+  "message": "Credenciales incorrectas o error de conexión",
+  "detail": "password authentication failed for user \"ventas_user\""
+}
+```
+
+<Warning>
+Authentication failed due to invalid credentials or database connection issues. Verify that:
+- The username exists in the PostgreSQL database
+- The password is correct
+- The database server is accessible
+</Warning>
+</Accordion>
+
+### Implementation Details
+
+<Info>
+The login endpoint uses PostgreSQL role-based authentication. It queries the `pg_roles` and `pg_auth_members` system tables to determine the user's role membership after successful authentication.
+</Info>
+
+The JWT token contains:
+- `usuario`: The authenticated username
+- `password`: The user's password (encrypted in token)
+- `role`: The PostgreSQL role name
+- Expiration time configured via `JWT_EXPIRES_IN` environment variable
+
+---
+
+## GET /api/pos/auth/access
+
+Retrieves the role-based access permissions for the authenticated user. This endpoint requires a valid JWT token and returns a permission matrix indicating which modules the user can access.
+
+<Note>
+This endpoint requires authentication. Include the JWT token in the Authorization header.
+</Note>
+
+### Authentication
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token received from the login endpoint
+  
+  Example: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
+</ParamField>
+
+### Response
+
+<ResponseField name="role" type="string">
+  The user's role name
+</ResponseField>
+
+<ResponseField name="access" type="object">
+  Object containing boolean flags for each module permission
+  
+  <Expandable title="access properties">
+    <ResponseField name="PRODUCTO" type="boolean">
+      Access to product management module
+    </ResponseField>
+    
+    <ResponseField name="MATERIA_PRIMA" type="boolean">
+      Access to raw materials module
+    </ResponseField>
+    
+    <ResponseField name="CLIENTE" type="boolean">
+      Access to customer management module
+    </ResponseField>
+    
+    <ResponseField name="PROVEEDOR" type="boolean">
+      Access to supplier management module
+    </ResponseField>
+    
+    <ResponseField name="ESTANDAR" type="boolean">
+      Access to standards module
+    </ResponseField>
+    
+    <ResponseField name="FACTURA" type="boolean">
+      Access to invoice/billing module
+    </ResponseField>
+    
+    <ResponseField name="ORDENCOMPRA" type="boolean">
+      Access to purchase order module
+    </ResponseField>
+    
+    <ResponseField name="BODEGA" type="boolean">
+      Access to warehouse module
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET http://localhost:3000/api/pos/auth/access \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+
+const response = await fetch('http://localhost:3000/api/pos/auth/access', {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+headers = {
+    "Authorization": f"Bearer {token}"
+}
+
+response = requests.get("http://localhost:3000/api/pos/auth/access", headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<Accordion title="Sales Role (adm_ventas)">
+```json
+{
+  "role": "adm_ventas",
+  "access": {
+    "PRODUCTO": true,
+    "MATERIA_PRIMA": false,
+    "CLIENTE": true,
+    "PROVEEDOR": false,
+    "ESTANDAR": false,
+    "FACTURA": true,
+    "ORDENCOMPRA": false,
+    "BODEGA": false
+  }
+}
+```
+</Accordion>
+
+<Accordion title="Warehouse Role (adm_bodega)">
+```json
+{
+  "role": "adm_bodega",
+  "access": {
+    "PRODUCTO": true,
+    "MATERIA_PRIMA": true,
+    "CLIENTE": false,
+    "PROVEEDOR": false,
+    "ESTANDAR": true,
+    "FACTURA": false,
+    "ORDENCOMPRA": false,
+    "BODEGA": true
+  }
+}
+```
+</Accordion>
+
+<Accordion title="Purchasing Role (adm_compras)">
+```json
+{
+  "role": "adm_compras",
+  "access": {
+    "PRODUCTO": false,
+    "MATERIA_PRIMA": true,
+    "CLIENTE": false,
+    "PROVEEDOR": true,
+    "ESTANDAR": false,
+    "FACTURA": false,
+    "ORDENCOMPRA": true,
+    "BODEGA": false
+  }
+}
+```
+</Accordion>
+
+<Accordion title="Admin Role (admin/postgres)">
+```json
+{
+  "role": "admin",
+  "access": {
+    "PRODUCTO": true,
+    "MATERIA_PRIMA": true,
+    "CLIENTE": true,
+    "PROVEEDOR": true,
+    "ESTANDAR": true,
+    "FACTURA": true,
+    "ORDENCOMPRA": true,
+    "BODEGA": true
+  }
+}
+```
+</Accordion>
+
+<Accordion title="Unauthorized (401)">
+```json
+{
+  "message": "Token inválido o expirado"
+}
+```
+
+<Warning>
+This error occurs when:
+- No Authorization header is provided
+- The token is invalid or malformed
+- The token has expired
+</Warning>
+</Accordion>
+
+### Role Permissions Matrix
+
+The following table shows the default access permissions for each role:
+
+| Role | Producto | Materia Prima | Cliente | Proveedor | Estándar | Factura | Orden Compra | Bodega |
+|------|----------|---------------|---------|-----------|----------|---------|--------------|--------|
+| **bodega** / **adm_bodega** | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| **ventas** / **adm_ventas** / **adm_fact** | ✓ | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ |
+| **compras** / **adm_compras** | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ |
+| **admin** / **postgres** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **default** | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+---
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Request successful |
+| 400 | Bad request - missing required fields |
+| 401 | Unauthorized - invalid credentials or token |
+| 500 | Internal server error |
+
+---
+
+## Security Considerations
+
+<Warning>
+**Important Security Notes:**
+- JWT tokens contain sensitive credential information. Always use HTTPS in production.
+- Tokens expire based on the `JWT_EXPIRES_IN` environment variable configuration.
+- The authentication mechanism validates credentials directly against PostgreSQL roles.
+- Store tokens securely and never expose them in client-side code or logs.
+</Warning>
+
+<Tip>
+For enhanced security, consider implementing:
+- Token refresh mechanisms
+- Rate limiting on login attempts
+- Audit logging for authentication events
+- Secure token storage practices (HttpOnly cookies, secure storage)
+</Tip>

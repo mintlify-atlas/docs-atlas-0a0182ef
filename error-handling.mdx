@@ -1,0 +1,742 @@
+---
+title: Error handling
+description: Understanding error responses, common errors, and debugging techniques in DAF Backend API
+---
+
+## Error response format
+
+The DAF Backend API returns errors in a consistent JSON format with appropriate HTTP status codes:
+
+<CodeGroup>
+```json Validation Error (400)
+{
+  "errors": [
+    "cli_nombre es requerido y máximo 120 caracteres",
+    "cli_telefono es requerido y debe tener 10 dígitos numéricos"
+  ]
+}
+```
+
+```json Authentication Error (401)
+{
+  "message": "Token inválido o expirado"
+}
+```
+
+```json Not Found Error (404)
+{
+  "message": "Cliente no encontrado"
+}
+```
+
+```json Server Error (500)
+{
+  "message": "Error interno al crear cliente",
+  "detail": "duplicate key value violates unique constraint"
+}
+```
+</CodeGroup>
+
+## HTTP status codes
+
+The API uses standard HTTP status codes to indicate the type of error:
+
+<AccordionGroup>
+  <Accordion title="400 Bad Request">
+    The request was invalid or cannot be processed due to client error.
+    
+    **Common causes**:
+    - Missing required fields
+    - Invalid data format
+    - Validation errors
+    - Invalid query parameters
+    
+    **Example**:
+    ```javascript src/controllers/pos.cliente.controller.js:15-18
+    const create = async (req, res) => {
+        // 1. Validar datos de entrada
+        const errors = validateClienteDTO(req.body);
+        if (errors.length) return res.status(400).json({ errors });
+    ```
+  </Accordion>
+  
+  <Accordion title="401 Unauthorized">
+    Authentication failed or token is invalid/missing.
+    
+    **Common causes**:
+    - Missing Authorization header
+    - Invalid JWT token format
+    - Expired JWT token
+    - Invalid database credentials (POS)
+    - Wrong JWT_SECRET
+    
+    **Examples**:
+    ```javascript src/middlewares/pos.auth.middleware.js:7-11
+    if (!authHeader) {
+      return res.status(401).json({
+        message: 'Token no proporcionado',
+      });
+    }
+    ```
+    
+    ```javascript src/controllers/pos.auth.controller.js:48-51
+    } catch (error) {
+      return res.status(401).json({
+        message: 'Credenciales incorrectas o error de conexión',
+        detail: error.message
+      });
+    ```
+  </Accordion>
+  
+  <Accordion title="404 Not Found">
+    The requested resource does not exist.
+    
+    **Common causes**:
+    - Invalid endpoint URL
+    - Resource ID doesn't exist in database
+    - Deleted/inactive record
+    
+    **Examples**:
+    ```javascript src/controllers/pos.cliente.controller.js:72
+    if (!result) return res.status(404).json({ message: "Cliente no encontrado" });
+    ```
+    
+    ```javascript src/controllers/ecom.carrito.controller.js:19-23
+    if (!carrito) {
+      return res.status(404).json({
+        message: "Carrito no encontrado",
+      });
+    }
+    ```
+    
+    Global 404 handler for undefined routes:
+    ```javascript src/app.js:80-82
+    app.use((req, res) => {
+      res.status(404).json({ message: 'Not Found' });
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="500 Internal Server Error">
+    An unexpected error occurred on the server.
+    
+    **Common causes**:
+    - Database connection errors
+    - Unhandled exceptions
+    - Database query errors
+    - File system errors
+    
+    **Examples**:
+    ```javascript src/controllers/pos.cliente.controller.js:32-34
+    } catch (error) {
+        console.error("Error en createCliente:", error.message);
+        res.status(500).json({ message: "Error interno al crear cliente", detail: error.message });
+    }
+    ```
+    
+    ```javascript src/controllers/ecom.carrito.controller.js:32-36
+    } catch (err) {
+      console.log(err);
+      res.status(500).json({
+        message: "Error al añadir el producto al carrito",
+      });
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Validation errors
+
+Validation errors occur when request data doesn't meet the API's requirements. The API uses two validation approaches:
+
+<Tabs>
+  <Tab title="Custom DTO Validation">
+    ### Custom validation functions
+    
+    Custom DTOs return arrays of error messages:
+    
+    ```javascript src/dtos/cliente.dto.js:3-43
+    const validateClienteDTO = (data, isUpdate = false) => {
+      const errors = [];
+      const validStatuses = ['ACT', 'INA', 'SUS'];
+
+      // Validación de Ciudad (FK)
+      if (!isUpdate || data.ct_codigo !== undefined) {
+        if (!data.ct_codigo || data.ct_codigo.length > 10) {
+          errors.push('ct_codigo es requerido y máximo 10 caracteres');
+        }
+      }
+
+      // Nombre
+      if (!isUpdate || data.cli_nombre !== undefined) {
+        if (!data.cli_nombre || data.cli_nombre.length > 120) {
+          errors.push('cli_nombre es requerido y máximo 120 caracteres');
+        }
+      }
+
+      // RUC / Cédula (13 dígitos)
+      if (!isUpdate || data.cli_ruc_ced !== undefined) {
+        if (!data.cli_ruc_ced || !/^\d/.test(data.cli_ruc_ced)) {
+          errors.push('cli_ruc_ced es requerido y debe ser numérico');
+        }
+      }
+
+      // Teléfono (10 dígitos)
+      if (!isUpdate || data.cli_telefono !== undefined) {
+        if (!data.cli_telefono || !/^\d{10}$/.test(data.cli_telefono)) {
+          errors.push('cli_telefono es requerido y debe tener 10 dígitos numéricos');
+        }
+      }
+
+      // Email
+      if (!isUpdate || data.cli_mail !== undefined) {
+        if (!data.cli_mail || data.cli_mail.length > 60) {
+          errors.push('cli_mail es requerido y máximo 60 caracteres');
+        }
+      }
+
+      return errors;
+    };
+    ```
+    
+    **Response format** (400):
+    ```json
+    {
+      "errors": [
+        "cli_nombre es requerido y máximo 120 caracteres",
+        "cli_telefono es requerido y debe tener 10 dígitos numéricos",
+        "cli_mail es requerido y máximo 60 caracteres"
+      ]
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Zod Schema Validation">
+    ### Zod schema validation
+    
+    E-commerce endpoints use Zod for validation:
+    
+    ```javascript src/dtos/auth.dto.js
+    const { z } = require("zod");
+
+    const registerSchema = z.object({
+      email: z.string().email().max(60),
+      password: z.string().min(8).max(60),
+      cli_ruc_ced: z.string().min(10).max(13),
+      cliente: z.object({
+        cli_nombre: z.string().max(120),
+        cli_telefono: z.string().max(10),
+        cli_celular: z.string().max(9),
+        cli_direccion: z.string().max(60),
+        ct_codigo: z.string().max(10)
+      }).optional()
+    });
+
+    const loginSchema = z.object({
+      email: z.string().email(),
+      password: z.string()
+    });
+    ```
+    
+    Zod validation in controllers:
+    
+    ```javascript src/controllers/ecom.auth.controller.js:54-60
+    } catch (error) {
+      console.error("ERROR LOGIN ECOM:", error);
+      res.status(400).json({
+        message: "Datos de login inválidos",
+        details: error.errors || error.message
+      });
+    }
+    ```
+    
+    **Response format** (400):
+    ```json
+    {
+      "message": "Datos de login inválidos",
+      "details": [
+        {
+          "code": "invalid_type",
+          "expected": "string",
+          "received": "undefined",
+          "path": ["email"],
+          "message": "Required"
+        }
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Authentication errors
+
+Authentication errors occur when JWT tokens are invalid, missing, or expired:
+
+<AccordionGroup>
+  <Accordion title="Token no proporcionado">
+    **Status**: 401 Unauthorized
+    
+    **Cause**: The `Authorization` header is missing from the request.
+    
+    **Response**:
+    ```json
+    {
+      "message": "Token no proporcionado"
+    }
+    ```
+    
+    **Source**:
+    ```javascript src/middlewares/pos.auth.middleware.js:7-11
+    if (!authHeader) {
+      return res.status(401).json({
+        message: 'Token no proporcionado',
+      });
+    }
+    ```
+    
+    **Solution**: Include the Authorization header with Bearer token:
+    ```bash
+    curl -H "Authorization: Bearer YOUR_TOKEN_HERE" http://localhost:3000/api/pos/cliente
+    ```
+  </Accordion>
+  
+  <Accordion title="Token inválido">
+    **Status**: 401 Unauthorized
+    
+    **Cause**: The token format is incorrect (missing Bearer prefix or malformed).
+    
+    **Response**:
+    ```json
+    {
+      "message": "Token inválido"
+    }
+    ```
+    
+    **Source**:
+    ```javascript src/middlewares/pos.auth.middleware.js:15-19
+    if (!token) {
+      return res.status(401).json({
+        message: 'Token inválido',
+      });
+    }
+    ```
+    
+    **Solution**: Ensure token is in format `Bearer <token>` with space after Bearer.
+  </Accordion>
+  
+  <Accordion title="Token inválido o expirado">
+    **Status**: 401 Unauthorized
+    
+    **Cause**: The JWT signature is invalid, JWT_SECRET is wrong, or token has expired.
+    
+    **Response**:
+    ```json
+    {
+      "message": "Token inválido o expirado"
+    }
+    ```
+    
+    **Source**:
+    ```javascript src/middlewares/pos.auth.middleware.js:28-32
+    } catch (error) {
+      return res.status(401).json({
+        message: 'Token inválido o expirado',
+      });
+    }
+    ```
+    
+    **Solutions**:
+    - Token may have expired (default 24h) - login again
+    - Verify `JWT_SECRET` in `.env` hasn't changed
+    - Check token wasn't corrupted during transmission
+  </Accordion>
+  
+  <Accordion title="Credenciales incorrectas o error de conexión">
+    **Status**: 401 Unauthorized
+    
+    **Cause**: For POS login - database credentials are incorrect or database is unreachable.
+    
+    **Response**:
+    ```json
+    {
+      "message": "Credenciales incorrectas o error de conexión",
+      "detail": "password authentication failed for user \"pos_user\""
+    }
+    ```
+    
+    **Source**:
+    ```javascript src/controllers/pos.auth.controller.js:48-51
+    } catch (error) {
+      return res.status(401).json({
+        message: 'Credenciales incorrectas o error de conexión',
+        detail: error.message
+      });
+    }
+    ```
+    
+    **Solutions**:
+    - Verify PostgreSQL user exists and password is correct
+    - Check database is running and accessible
+    - Ensure user has CONNECT privilege on database
+  </Accordion>
+</AccordionGroup>
+
+## Database errors
+
+Database errors typically result in 500 status codes:
+
+<Tabs>
+  <Tab title="Connection Errors">
+    ### Database connection failures
+    
+    **Common errors**:
+    - `ECONNREFUSED` - PostgreSQL not running or wrong port
+    - `Connection terminated unexpectedly` - Database crashed
+    - `password authentication failed` - Wrong credentials
+    - `database does not exist` - Database name incorrect
+    
+    **Example response** (500):
+    ```json
+    {
+      "message": "Error al buscar cliente"
+    }
+    ```
+    
+    **Controller handling**:
+    ```javascript src/controllers/pos.cliente.controller.js:75-80
+    } catch (error) {
+        console.error("Error en getClienteByID:", error.message);
+        res.status(500).json({ message: "Error al buscar cliente" });
+    } finally {
+        await pool.end();
+    }
+    ```
+    
+    **Debugging**:
+    - Check server logs for detailed error messages
+    - Verify database connection settings in `.env`
+    - Test database connectivity: `psql -h localhost -p 5432 -U user -d database`
+  </Tab>
+  
+  <Tab title="Query Errors">
+    ### SQL query errors
+    
+    **Common errors**:
+    - `relation does not exist` - Table name is wrong
+    - `column does not exist` - Column name is wrong
+    - `syntax error` - Invalid SQL syntax
+    - `duplicate key value` - Unique constraint violation
+    - `foreign key constraint violation` - Referenced record doesn't exist
+    
+    **Example response** (500):
+    ```json
+    {
+      "message": "Error interno al crear cliente",
+      "detail": "duplicate key value violates unique constraint \"cliente_cli_ruc_ced_key\""
+    }
+    ```
+    
+    **Controller handling**:
+    ```javascript src/controllers/pos.cliente.controller.js:32-34
+    } catch (error) {
+        console.error("Error en createCliente:", error.message);
+        res.status(500).json({ message: "Error interno al crear cliente", detail: error.message });
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Connection Pool Leaks">
+    ### Too many connections
+    
+    **Error**: `sorry, too many clients already`
+    
+    **Cause**: POS controllers not closing connection pools properly.
+    
+    **Prevention**: Always use `finally` blocks to close pools:
+    
+    ```javascript src/controllers/pos.cliente.controller.js:44-59
+    const getAll = async (req, res) => {
+        const pool = connectFromJWT(req);
+        try {
+            const page = parseInt(req.query.page) || 1;
+            const result = await modeloCliente.getAllClientes(pool, page);
+
+            res.status(200).json({
+                message: "Listado obtenido correctamente",
+                count: result.length,
+                data: result
+            });
+        } catch (error) {
+            res.status(500).json({ message: error.message });
+        } finally {
+            await pool.end();  // Critical: Always close pool
+        }
+    };
+    ```
+    
+    <Warning>
+      **Critical**: Every POS controller function must end the pool in a `finally` block to prevent connection leaks.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## File upload errors
+
+File upload errors occur when handling product images:
+
+<AccordionGroup>
+  <Accordion title="Solo se permiten imágenes">
+    **Status**: 500 Internal Server Error
+    
+    **Cause**: Uploaded file is not an image type.
+    
+    **Response**:
+    ```json
+    {
+      "message": "Solo se permiten imágenes"
+    }
+    ```
+    
+    **Source**:
+    ```javascript src/middlewares/upload.js:22-27
+    const fileFilter = (req, file, cb) => {
+      if (!file.mimetype.startsWith('image/')) {
+        cb(new Error('Solo se permiten imágenes'), false);
+      }
+      cb(null, true);
+    };
+    ```
+    
+    **Solution**: Only upload image files (JPEG, PNG, GIF, WebP, etc.)
+  </Accordion>
+  
+  <Accordion title="File size too large">
+    **Status**: 500 Internal Server Error
+    
+    **Cause**: Uploaded file exceeds 5MB limit.
+    
+    **Configuration**:
+    ```javascript src/middlewares/upload.js:29-33
+    const upload = multer({
+      storage,
+      fileFilter,
+      limits: { fileSize: 5 * 1024 * 1024 }  // 5MB limit
+    });
+    ```
+    
+    **Solution**: Compress or resize images before uploading.
+  </Accordion>
+  
+  <Accordion title="Directory not writable">
+    **Status**: 500 Internal Server Error
+    
+    **Cause**: The `src/images` directory doesn't exist or lacks write permissions.
+    
+    **Prevention**: Upload middleware creates directory if missing:
+    ```javascript src/middlewares/upload.js:5-9
+    const imagesDir = path.join(__dirname, '../images');
+
+    if (!fs.existsSync(imagesDir)) {
+      fs.mkdirSync(imagesDir);
+    }
+    ```
+    
+    **Solution**: Ensure the Node.js process has write permissions:
+    ```bash
+    chmod 755 src/images
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Common client-side errors
+
+<CardGroup cols={2}>
+  <Card title="Missing required parameters" icon="circle-exclamation">
+    **Example**:
+    ```javascript src/controllers/pos.producto.controller.js:111-113
+    if (req.query.name === undefined) {
+      return res.status(400).json({ message: 'El parámetro name es requerido' });
+    }
+    ```
+    
+    Always check API documentation for required parameters.
+  </Card>
+  
+  <Card title="Invalid ID format" icon="hashtag">
+    **Example**:
+    ```javascript src/controllers/pos.producto.controller.js:143-145
+    if (req.params.id === undefined) {
+      return res.status(400).json({ message: 'El parámetro id es requerido' });
+    }
+    ```
+    
+    Ensure IDs match expected format (usually VARCHAR(10)).
+  </Card>
+  
+  <Card title="CORS errors" icon="globe">
+    If frontend origin is not in allowed list:
+    
+    ```javascript src/app.js:29-35
+    let corsConfiguration = {
+      origin: process.env.FRONTEND_IP ? [process.env.FRONTEND_IP] : ['http://localhost:5173', 'http://localhost:5174'],
+      methods: ['GET', 'POST', 'PUT', 'DELETE'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      credentials: true
+    }
+    ```
+    
+    Add your frontend URL to `FRONTEND_IP` in `.env`.
+  </Card>
+  
+  <Card title="Pagination errors" icon="list-ol">
+    Invalid page numbers default to 1:
+    
+    ```javascript src/controllers/pos.cliente.controller.js:47
+    const page = parseInt(req.query.page) || 1;
+    ```
+    
+    Use positive integers for page numbers.
+  </Card>
+</CardGroup>
+
+## Error handling best practices
+
+<Steps>
+  <Step title="Always validate input">
+    Validate request data before processing:
+    
+    ```javascript
+    const errors = validateClienteDTO(req.body);
+    if (errors.length) return res.status(400).json({ errors });
+    ```
+  </Step>
+  
+  <Step title="Use try-catch-finally">
+    Wrap database operations in try-catch blocks:
+    
+    ```javascript
+    try {
+      const result = await model.query(pool, data);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ message: error.message });
+    } finally {
+      await pool.end(); // For POS endpoints only
+    }
+    ```
+  </Step>
+  
+  <Step title="Return appropriate status codes">
+    Use the correct HTTP status code:
+    - 400 for validation errors
+    - 401 for authentication errors
+    - 404 for not found
+    - 500 for server errors
+  </Step>
+  
+  <Step title="Log errors for debugging">
+    Always log errors to console:
+    
+    ```javascript
+    console.error("Error en createCliente:", error.message);
+    ```
+  </Step>
+  
+  <Step title="Provide helpful error messages">
+    Include enough detail for clients to fix issues:
+    
+    ```javascript
+    res.status(400).json({ 
+      message: "Error interno al crear cliente", 
+      detail: error.message 
+    });
+    ```
+  </Step>
+</Steps>
+
+## Debugging tips
+
+<AccordionGroup>
+  <Accordion title="Check server logs">
+    The API logs errors to console. Run the server and watch for error output:
+    
+    ```bash
+    npm run dev
+    ```
+    
+    Look for:
+    - `console.error()` messages from controllers
+    - Database connection errors
+    - Middleware errors
+  </Accordion>
+  
+  <Accordion title="Test database connectivity">
+    Verify database connections separately:
+    
+    ```bash
+    # Test POS database
+    psql -h localhost -p 5432 -U pos_user -d daf_pos_db -c "SELECT 1;"
+    
+    # Test E-commerce database
+    psql -h $EC_HOST -p $EC_PORT -U $EC_USER -d $EC_NAME -c "SELECT 1;"
+    ```
+  </Accordion>
+  
+  <Accordion title="Validate JWT tokens">
+    Debug JWT tokens at [jwt.io](https://jwt.io):
+    
+    1. Copy your token
+    2. Paste into jwt.io debugger
+    3. Verify payload and expiration
+    4. Check signature with your `JWT_SECRET`
+  </Accordion>
+  
+  <Accordion title="Test with cURL">
+    Isolate issues by testing with cURL:
+    
+    ```bash
+    # Test login
+    curl -X POST http://localhost:3000/api/pos/auth/login \
+      -H "Content-Type: application/json" \
+      -d '{"user":"pos_user","password":"pass"}' \
+      -v
+    
+    # Test authenticated endpoint
+    curl http://localhost:3000/api/pos/cliente \
+      -H "Authorization: Bearer TOKEN_HERE" \
+      -v
+    ```
+    
+    The `-v` flag shows full request/response details.
+  </Accordion>
+  
+  <Accordion title="Check environment variables">
+    Verify `.env` is loaded correctly:
+    
+    Add temporary debug output:
+    ```javascript
+    console.log('POS_HOST:', process.env.POS_HOST);
+    console.log('EC_USER:', process.env.EC_USER);
+    console.log('JWT_SECRET:', process.env.JWT_SECRET ? 'SET' : 'NOT SET');
+    ```
+    
+    Remove after debugging.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="POS API Reference" icon="book" href="/api/pos/auth">
+    See all endpoints with request/response examples
+  </Card>
+  <Card title="Authentication" icon="key" href="/authentication">
+    Understand authentication error scenarios
+  </Card>
+  <Card title="Database" icon="database" href="/database">
+    Learn about database connection errors
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/architecture">
+    Understand the error handling flow
+  </Card>
+</CardGroup>

@@ -1,0 +1,584 @@
+---
+title: 'Authentication'
+description: 'Customer authentication endpoints for the E-Commerce API'
+---
+
+# Authentication
+
+Manage customer authentication, registration, profile, and account operations.
+
+## Register Customer
+
+<Card title="POST /api/ecom/auth/register" icon="user-plus">
+  Register a new customer account
+</Card>
+
+Register a new customer with email, password, and RUC/CED identification. Optionally include customer details.
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  Customer email address (max 60 characters)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password (minimum 8 characters, max 60)
+</ParamField>
+
+<ParamField body="cli_ruc_ced" type="string" required>
+  Customer RUC or CED number (10-13 characters)
+</ParamField>
+
+<ParamField body="cliente" type="object">
+  Optional customer details
+  
+  <Expandable title="cliente properties">
+    <ParamField body="cli_nombre" type="string">
+      Customer full name (max 120 characters)
+    </ParamField>
+    
+    <ParamField body="cli_telefono" type="string">
+      Phone number (max 10 characters)
+    </ParamField>
+    
+    <ParamField body="cli_celular" type="string">
+      Mobile number (max 9 characters)
+    </ParamField>
+    
+    <ParamField body="cli_direccion" type="string">
+      Address (max 60 characters)
+    </ParamField>
+    
+    <ParamField body="ct_codigo" type="string">
+      City code (max 10 characters)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Success message: "Usuario registrado exitosamente"
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.example.com/api/ecom/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "cliente@example.com",
+    "password": "securePassword123",
+    "cli_ruc_ced": "1234567890",
+    "cliente": {
+      "cli_nombre": "Juan Pérez",
+      "cli_telefono": "0987654321",
+      "cli_celular": "987654321",
+      "cli_direccion": "Av. Principal 123",
+      "ct_codigo": "UIO"
+    }
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.example.com/api/ecom/auth/register', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    email: 'cliente@example.com',
+    password: 'securePassword123',
+    cli_ruc_ced: '1234567890',
+    cliente: {
+      cli_nombre: 'Juan Pérez',
+      cli_telefono: '0987654321',
+      cli_celular: '987654321',
+      cli_direccion: 'Av. Principal 123',
+      ct_codigo: 'UIO'
+    }
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+url = "https://api.example.com/api/ecom/auth/register"
+payload = {
+    "email": "cliente@example.com",
+    "password": "securePassword123",
+    "cli_ruc_ced": "1234567890",
+    "cliente": {
+        "cli_nombre": "Juan Pérez",
+        "cli_telefono": "0987654321",
+        "cli_celular": "987654321",
+        "cli_direccion": "Av. Principal 123",
+        "ct_codigo": "UIO"
+    }
+}
+
+response = requests.post(url, json=payload)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json
+"Usuario registrado exitosamente"
+```
+
+<Note>
+  The password is hashed using bcrypt before storage. Passwords must be at least 8 characters long.
+</Note>
+
+---
+
+## Login
+
+<Card title="POST /api/ecom/auth/login" icon="right-to-bracket">
+  Authenticate customer and receive JWT token
+</Card>
+
+Authenticate with email and password to receive a JWT token for protected endpoints.
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  Customer email address (can also use `user` field)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Customer password
+</ParamField>
+
+<Info>
+  The API accepts both `email` and `user` fields for backward compatibility. Either field can be used for the email address.
+</Info>
+
+### Response
+
+<ResponseField name="token" type="string">
+  JWT authentication token
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.example.com/api/ecom/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "cliente@example.com",
+    "password": "securePassword123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.example.com/api/ecom/auth/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    email: 'cliente@example.com',
+    password: 'securePassword123'
+  })
+});
+
+const data = await response.json();
+const token = data.token;
+console.log('Token:', token);
+```
+
+```python Python
+import requests
+
+url = "https://api.example.com/api/ecom/auth/login"
+payload = {
+    "email": "cliente@example.com",
+    "password": "securePassword123"
+}
+
+response = requests.post(url, json=payload)
+token = response.json()['token']
+print(f"Token: {token}")
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImNsaWVudGVAZXhhbXBsZS5jb20iLCJjbGlfY29kaWdvIjoiQ0xJMDAxIiwiaWF0IjoxNjc5MzE2MDAwLCJleHAiOjE2NzkzMTk2MDB9.signature"
+}
+```
+
+### Error Responses
+
+<ResponseField name="error" type="string">
+  Error message for invalid credentials
+</ResponseField>
+
+```json 401 Unauthorized
+{
+  "error": "Credenciales inválidas"
+}
+```
+
+```json 400 Bad Request
+{
+  "message": "Datos de login inválidos",
+  "details": "Validation error details"
+}
+```
+
+---
+
+## Check Client Availability
+
+<Card title="GET /api/ecom/auth/client/:cli_ruc_ced" icon="user-check">
+  Check if a client RUC/CED is available for registration
+</Card>
+
+Check if a customer with the given RUC/CED exists and whether they can register.
+
+### Path Parameters
+
+<ParamField path="cli_ruc_ced" type="string" required>
+  Customer RUC or CED number (10-13 characters)
+</ParamField>
+
+### Response Scenarios
+
+<ResponseField name="message" type="string">
+  Status message indicating availability
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://api.example.com/api/ecom/auth/client/1234567890
+```
+
+```javascript JavaScript
+const cli_ruc_ced = '1234567890';
+const response = await fetch(`https://api.example.com/api/ecom/auth/client/${cli_ruc_ced}`);
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+cli_ruc_ced = "1234567890"
+url = f"https://api.example.com/api/ecom/auth/client/{cli_ruc_ced}"
+response = requests.get(url)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Responses
+
+```json 200 OK - Available
+{
+  "message": "Registro de cliente disponible con ese número de RUC"
+}
+```
+
+```json 409 Conflict - Already Registered
+{
+  "message": "Cliente ya registrado"
+}
+```
+
+```json 404 Not Found - Must Register
+{
+  "message": "Cliente no existe, debe registrarse"
+}
+```
+
+---
+
+## Get Profile (Protected)
+
+<Card title="GET /api/ecom/auth/me" icon="user">
+  Get authenticated customer profile
+</Card>
+
+Retrieve the profile information for the authenticated customer.
+
+<Warning>
+  This endpoint requires authentication. Include the JWT token in the Authorization header.
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+### Response
+
+<ResponseField name="profile" type="object">
+  Customer profile data from database
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://api.example.com/api/ecom/auth/me \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const response = await fetch('https://api.example.com/api/ecom/auth/me', {
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const profile = await response.json();
+console.log(profile);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+headers = {"Authorization": f"Bearer {token}"}
+url = "https://api.example.com/api/ecom/auth/me"
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json
+{
+  "usr_email": "cliente@example.com",
+  "cli_codigo": "CLI001",
+  "cli_nombre": "Juan Pérez",
+  "cli_ruc_ced": "1234567890",
+  "cli_telefono": "0987654321",
+  "cli_celular": "987654321",
+  "cli_direccion": "Av. Principal 123",
+  "ct_codigo": "UIO"
+}
+```
+
+---
+
+## Update Password (Protected)
+
+<Card title="PUT /api/ecom/auth/password" icon="key">
+  Update customer password
+</Card>
+
+Update the password for the authenticated customer.
+
+<Warning>
+  This endpoint requires authentication. Include the JWT token in the Authorization header.
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+</ParamField>
+
+### Request Body
+
+<ParamField body="password" type="string" required>
+  New password (minimum 8 characters)
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X PUT https://api.example.com/api/ecom/auth/password \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "password": "newSecurePassword456"
+  }'
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const response = await fetch('https://api.example.com/api/ecom/auth/password', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    password: 'newSecurePassword456'
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+headers = {
+    "Authorization": f"Bearer {token}",
+    "Content-Type": "application/json"
+}
+url = "https://api.example.com/api/ecom/auth/password"
+payload = {"password": "newSecurePassword456"}
+
+response = requests.put(url, json=payload, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json
+{
+  "message": "Contraseña actualizada"
+}
+```
+
+<Note>
+  The new password is hashed before updating in the database. After updating, the customer must login again with the new password.
+</Note>
+
+---
+
+## Delete Account (Protected)
+
+<Card title="DELETE /api/ecom/auth/" icon="user-xmark">
+  Delete customer account
+</Card>
+
+Permanently delete the authenticated customer's account.
+
+<Warning>
+  This endpoint requires authentication. This action cannot be undone.
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token from login response
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE https://api.example.com/api/ecom/auth/ \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = 'your_jwt_token_here';
+const response = await fetch('https://api.example.com/api/ecom/auth/', {
+  method: 'DELETE',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+token = "your_jwt_token_here"
+headers = {"Authorization": f"Bearer {token}"}
+url = "https://api.example.com/api/ecom/auth/"
+
+response = requests.delete(url, headers=headers)
+print(response.json())
+```
+
+</CodeGroup>
+
+### Example Response
+
+```json
+{
+  "message": "Usuario eliminado"
+}
+```
+
+---
+
+## Authentication Flow
+
+The typical authentication flow for e-commerce customers:
+
+1. **Check Client Availability**: Use `GET /api/ecom/auth/client/:cli_ruc_ced` to check if RUC/CED is available
+2. **Register**: Create account with `POST /api/ecom/auth/register`
+3. **Login**: Authenticate with `POST /api/ecom/auth/login` to receive JWT token
+4. **Use Token**: Include token in `Authorization: Bearer {token}` header for protected endpoints
+5. **Access Protected Resources**: Use cart, payment, and profile endpoints with the token
+
+<Info>
+  JWT tokens expire based on the `JWT_EXPIRES_IN` environment variable. When a token expires, the customer must login again to receive a new token.
+</Info>
+
+## Error Handling
+
+All authentication endpoints follow standard HTTP status codes:
+
+- `200 OK`: Request successful
+- `201 Created`: Resource created successfully
+- `400 Bad Request`: Invalid input data
+- `401 Unauthorized`: Invalid credentials or missing/invalid token
+- `404 Not Found`: Resource not found
+- `409 Conflict`: Resource already exists
+- `500 Internal Server Error`: Server error
+
+## Source Code Reference
+
+Implementation details can be found in:
+- Routes: `/src/routes/ecom.auth.routes.js`
+- Controller: `/src/controllers/ecom.auth.controller.js`
+- DTOs: `/src/dtos/auth.dto.js`
+- Model: `/src/models/auth.model.js`
