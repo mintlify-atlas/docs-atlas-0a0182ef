@@ -1,0 +1,134 @@
+{
+  "projectType": "api-service",
+  "projectName": "DAF Backend",
+  "projectDescription": "Backend API for e-commerce and POS (Point of Sale) system with PostgreSQL database",
+  "theme": "aspen",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "architecture",
+              "database",
+              "error-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "POS API",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/pos/auth"
+            ]
+          },
+          {
+            "group": "Products & Inventory",
+            "pages": [
+              "api/pos/productos",
+              "api/pos/materia-prima",
+              "api/pos/estandar",
+              "api/pos/kardex-producto",
+              "api/pos/kardex-materia-prima"
+            ]
+          },
+          {
+            "group": "Sales & Invoicing",
+            "pages": [
+              "api/pos/clientes",
+              "api/pos/facturas",
+              "api/pos/transacciones"
+            ]
+          },
+          {
+            "group": "Suppliers & Purchasing",
+            "pages": [
+              "api/pos/proveedores",
+              "api/pos/orden-compra"
+            ]
+          },
+          {
+            "group": "Master Data",
+            "pages": [
+              "api/pos/categorias",
+              "api/pos/unidad-medida",
+              "api/pos/ciudades"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "E-Commerce API",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/ecom/auth"
+            ]
+          },
+          {
+            "group": "Shopping",
+            "pages": [
+              "api/ecom/productos",
+              "api/ecom/carrito",
+              "api/ecom/pagos"
+            ]
+          },
+          {
+            "group": "Location",
+            "pages": [
+              "api/ecom/ciudades"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Dual-system architecture for POS and E-commerce",
+    "JWT-based authentication with database credentials",
+    "Complete inventory management with kardex tracking",
+    "Invoice generation and transaction management",
+    "Shopping cart and payment processing",
+    "Image upload support with Multer and Sharp",
+    "PostgreSQL database with connection pooling",
+    "RESTful API with pagination support"
+  ],
+  "publicApiSurface": [
+    "POST /api/pos/auth - POS authentication",
+    "POST /api/ecom/auth/register - Customer registration",
+    "POST /api/ecom/auth/login - Customer login",
+    "GET /api/pos/producto - List products with pagination",
+    "POST /api/pos/producto - Create product with image",
+    "GET /api/pos/factura - List invoices",
+    "POST /api/pos/factura - Create invoice",
+    "GET /api/ecom/producto - List e-commerce products",
+    "POST /api/ecom/carrito - Add to cart",
+    "POST /api/ecom/pagos - Process payment",
+    "GET /api/pos/cliente - List clients",
+    "POST /api/pos/materiaprima - Create raw material",
+    "GET /api/pos/kardexmp - View raw material inventory movements",
+    "GET /api/pos/kardex-producto - View product inventory movements",
+    "POST /api/pos/ordencompra - Create purchase order",
+    "GET /api/pos/proveedor - List suppliers",
+    "GET /api/pos/categoria - List categories",
+    "GET /api/pos/unidadmedida - List measurement units",
+    "GET /api/pos/transaccion - List transaction types"
+  ]
+}
